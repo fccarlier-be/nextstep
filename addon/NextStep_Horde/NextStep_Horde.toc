@@ -6,7 +6,6 @@
 ## Version: @project-version@
 ## X-License: GPL-3.0-only
 ## Dependencies: NextStep
-## LoadOnDemand: 1
 
 Data\Guides.lua
 Data.lua
