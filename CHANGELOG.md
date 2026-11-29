@@ -19,6 +19,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 - Données de la carte des donjons, reprises de DungeonJournal 2.1.7 (Exehn) : 34 ailes de donjon, leurs étages, entrées, passages, 251 positions de boss, dont les boss rares, et leurs numéros de rencontre. Les cartes des donjons de Forever restent dans le dossier de DungeonJournal, lues s'il est installé ; celles de Blackmaw Hold et d'Atal'Byzal sont de Santiago Reyes.
 - Addon de diagnostic : `/nsdiag donjon` relève, en groupe dans un donjon, les cartes du client, les positions du joueur et du groupe et les membres dessinés sur la carte du monde ; chaque combat de boss est noté avec son numéro de rencontre et la position du joueur. Il relève aussi les indices qui pourraient placer le groupe à peu près (sous-zone, direction, vitesse, distance et cible de chaque membre) et note chaque changement de sous-zone.
 
+### Corrigé
+- **Erreur « GetAuraDataByIndex() […] tainted by 'NextStep_Alliance' »** au chargement : les données de faction ne sont plus chargées par l'addon (`LoadAddOn`), ce qui souillait le mode Édition et le suivi d'objectifs de Blizzard. Le client charge maintenant NextStep_Alliance et NextStep_Horde au démarrage, et celui de l'autre faction s'arrête aussitôt.
+
 ### Documentation
 - Conception de la **carte des donjons** : en donjon, la carte du monde montre la carte du donjon avec les boss, les quêtes et les boss rares. Le diagnostic en donjon (Zul'Farrak) a montré que le jeu ne donne aucune position en instance, même pas celle du joueur : les membres du groupe ne peuvent y figurer, ni par le jeu ni par un addon.
 

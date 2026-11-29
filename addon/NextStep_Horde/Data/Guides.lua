@@ -3,6 +3,8 @@
 -- Copyright (c) 2026 The Polestar authors. Données sous licence GPL-3.0-only ; sources tierces :
 -- LICENSE-DATA.txt dans ce dossier, et CREDITS.md. Format : docs/DATA_FORMAT.md.
 
+if not NextStep.Factions:Wants("Horde") then return end
+
 local G = NextStep.DB.AddGuide
 
 G(function() return {

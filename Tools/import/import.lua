@@ -651,8 +651,16 @@ local function writeNotices(out)
     writeFile(OUT[out] .. "LICENSE-DATA.txt", table.concat(parts, "\n"))
 end
 
-local function writeGuideFile(path, guides)
-    local out = { header(), "local G = NextStep.DB.AddGuide", "" }
+-- faction : fichier d'un addon de faction, chargé par le client pour tout personnage ;
+-- il s'arrête aussitôt pour l'autre faction (NextStep.Factions:Wants).
+local function writeGuideFile(path, guides, faction)
+    local out = { header() }
+    if faction then
+        out[#out + 1] = ('if not NextStep.Factions:Wants("%s") then return end'):format(faction)
+        out[#out + 1] = ""
+    end
+    out[#out + 1] = "local G = NextStep.DB.AddGuide"
+    out[#out + 1] = ""
     for _, guide in ipairs(guides) do
         writeGuide(out, guide)
     end
@@ -732,9 +740,12 @@ local function reloadGuides(path)
     local code = readFile(path)
     local chunk = assert(loadstring(code, "@" .. path))
     setfenv(chunk, {
-        NextStep = { DB = { AddGuide = function(build)
-            loaded[#loaded + 1] = build()
-        end } },
+        NextStep = {
+            DB = { AddGuide = function(build)
+                loaded[#loaded + 1] = build()
+            end },
+            Factions = { Wants = function() return true end },
+        },
     })
     chunk()
     return loaded
@@ -858,8 +869,8 @@ local function main()
 
     -- Écriture
     writeGuideFile(OUT.common .. "Guides.lua", byOut.common)
-    writeGuideFile(OUT.Alliance .. "Guides.lua", byOut.Alliance)
-    writeGuideFile(OUT.Horde .. "Guides.lua", byOut.Horde)
+    writeGuideFile(OUT.Alliance .. "Guides.lua", byOut.Alliance, "Alliance")
+    writeGuideFile(OUT.Horde .. "Guides.lua", byOut.Horde, "Horde")
     writeNamesFile(OUT.common .. "Names_enUS.lua", "enUS", englishNames, false)
     for _, locale in ipairs(LOCALES) do
         writeNamesFile(OUT.common .. "Names_" .. locale .. ".lua", locale, localeNames[locale], true)

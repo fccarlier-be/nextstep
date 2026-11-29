@@ -78,8 +78,8 @@ addon/                       -- les dossiers d'addon, seuls livrés aux joueurs
 │       ├── Professions/
 │       ├── Items/
 │       └── UI/
-├── NextStep_Alliance/       -- données Alliance, chargées à la demande
-├── NextStep_Horde/          -- données Horde, chargées à la demande
+├── NextStep_Alliance/       -- données Alliance, gardées pour un personnage Alliance
+├── NextStep_Horde/          -- données Horde, gardées pour un personnage Horde
 ├── NextStep_Nav/            -- calculateur de chemins à pied (Polestar), chargé à la demande
 ├── NextStep_Nav_EK/         -- cartes de marche des Royaumes de l'Est, chargées par lui
 └── NextStep_Nav_Kalimdor/   -- cartes de marche de Kalimdor, chargées par lui
@@ -110,7 +110,7 @@ Un seul fichier `NextStep.toc` par addon, **sans suffixe de version** (`_Camelot
 
 ### Chargement par faction
 
-Le cœur et les données communes (classes, métiers, réputations, zones, PNJ neutres) sont toujours chargés. À la connexion, le cœur lit la faction du personnage et charge `NextStep_Alliance` ou `NextStep_Horde` (`C_AddOns.LoadAddOn`). L'autre n'est jamais lu.
+Le cœur et les données communes (classes, métiers, réputations, zones, PNJ neutres) sont toujours chargés. `NextStep_Alliance` et `NextStep_Horde` sont chargés par le client au démarrage, juste après le cœur ; chacun s'arrête à sa première ligne si le personnage est de l'autre faction (`NextStep.Factions:Wants`), et ses guides ne sont pas enregistrés : le fichier est lu par le client, puis oublié. Un personnage dont la faction n'est pas encore connue garde les deux. Ils ne sont plus chargés à la demande (2026-11-29) : `C_AddOns.LoadAddOn`, appelé par l'addon, fait envoyer `ADDON_LOADED` dans l'exécution de l'addon, ce qui souillait le mode Édition et le suivi d'objectifs de Blizzard (« GetAuraDataByIndex() […] tainted by 'NextStep_Alliance' »).
 
 **[À vérifier]** La race Skyborne existe dans les deux factions : s'assurer que la faction est connue au moment du chargement.
 

@@ -362,6 +362,14 @@ local function install(game, options)
         LoadAddOn = function(name)
             return game:loadAddOn(name)
         end,
+        GetAddOnInfo = function(name)
+            local toc = game.tocs[name]
+            if not toc then
+                return name, nil, nil, false, "MISSING"
+            end
+            local enabled = not game.disabled[name]
+            return name, toc.metadata.Title, nil, enabled, not enabled and "DISABLED" or nil
+        end,
     }
 end
 
@@ -421,6 +429,12 @@ function wow.boot(options)
     end
     game.loaded.NextStep = true
     game:fire("ADDON_LOADED", "NextStep")
+    -- Puis, comme le client, les addons qui ne sont pas chargés à la demande.
+    for _, name in ipairs(KNOWN_ADDONS) do
+        if name ~= "NextStep" and game.tocs[name].metadata.LoadOnDemand ~= "1" then
+            game:loadAddOn(name)
+        end
+    end
     if options.login ~= false then
         game:fire("PLAYER_LOGIN")
     end
