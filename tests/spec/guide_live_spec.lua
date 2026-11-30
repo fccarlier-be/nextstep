@@ -533,10 +533,13 @@ describe("Guide en jeu", function()
         line.tooltip({ SetText = function(_, t) texts[#texts + 1] = t end,
             AddLine = function(_, t) texts[#texts + 1] = t end })
         expect(table.concat(texts, " "):find("Quest not taken yet", 1, true), "l'infobulle le dit")
-        local opened
-        _G.OpenWorldMap = function(map) opened = map end
+        local opened, tainting
+        _G.C_Map.OpenWorldMap = function(map) opened = map end
+        _G.OpenWorldMap = function() tainting = true end
+        _G.ToggleWorldMap = function() tainting = true end
         line.onClick()
-        _G.OpenWorldMap = nil
+        _G.C_Map.OpenWorldMap, _G.OpenWorldMap, _G.ToggleWorldMap = nil, nil, nil
+        expect_eq(tainting, nil, "jamais OpenWorldMap ni ToggleWorldMap (souillure)")
         local target = Guide.pointTarget
         expect(target and target.map == MAP and target.x == 48.17 and target.y == 42.94, "flèche vers le donneur")
         expect_eq(opened, MAP, "carte ouverte sur sa zone")

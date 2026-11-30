@@ -235,4 +235,28 @@ describe("Voyages", function()
         expect(estimate > 60 and estimate < 120, "estimation " .. estimate)
         expect_eq(#game.errors, 0)
     end)
+
+    it("ouvre la carte pour choisir la destination sans la souiller, jamais en combat", function()
+        local game, Guide = boot()
+        local opened, tainting = 0, nil
+        local shown = false
+        _G.WorldMapFrame = { IsShown = function() return shown end }
+        _G.C_Map.OpenWorldMap = function(map) opened = opened + 1; expect_eq(map, nil) end
+        _G.ToggleWorldMap = function() tainting = true end
+        _G.OpenWorldMap = function() tainting = true end
+        Guide:ChooseTripDestination()
+        expect_eq(opened, 1, "carte ouverte par C_Map.OpenWorldMap")
+        shown = true
+        Guide:ChooseTripDestination()
+        expect_eq(opened, 1, "déjà ouverte : rien à faire")
+        shown = false
+        local inCombat = _G.InCombatLockdown
+        _G.InCombatLockdown = function() return true end
+        Guide:ChooseTripDestination()
+        expect_eq(opened, 1, "pas en combat")
+        _G.InCombatLockdown = inCombat
+        expect_eq(tainting, nil, "jamais ToggleWorldMap ni OpenWorldMap")
+        _G.WorldMapFrame, _G.C_Map.OpenWorldMap, _G.ToggleWorldMap, _G.OpenWorldMap = nil, nil, nil, nil
+        expect_eq(#game.errors, 0)
+    end)
 end)

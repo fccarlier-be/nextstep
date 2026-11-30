@@ -710,9 +710,7 @@ end
 
 -- Ouvre la carte du monde avec la marche à suivre.
 function Guide:ChooseTripDestination()
-    if WorldMapFrame and not WorldMapFrame:IsShown() and ToggleWorldMap then
-        pcall(ToggleWorldMap)
-    end
+    Guide.OpenWorldMap()
     ns:Print(L["Ctrl+click on the world map to choose your destination."])
 end
 
