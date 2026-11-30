@@ -220,6 +220,7 @@ describe("Bouton NextStep", function()
     it("règle la taille de la minimap et revient au zoom large", function()
         local cluster = setmetatable({ scale = 1 }, { __index = function() return function() end end })
         function cluster.SetScale(self, value) self.scale = value end
+        cluster.SetScaleBase = cluster.SetScale
         function cluster.GetScale(self) return self.scale end
         function cluster.IsProtected() return false end
         local _, module, _, world = boot({}, { beforeInit = nil })
@@ -233,6 +234,30 @@ describe("Bouton NextStep", function()
         module:ScheduleZoomBack()
         delayed()
         expect_eq(world.minimap.zoom, 0, "retour au zoom le plus large")
+        _G.MinimapCluster = nil
+    end)
+
+    it("ne passe jamais par le SetScale du mode Édition (souillure du suivi d'objectifs)", function()
+        local overridden = 0
+        local cluster = setmetatable({ scale = 0.9 }, { __index = function() return function() end end })
+        function cluster.SetScaleBase(self, value) self.scale = value end
+        function cluster.SetScale(self, value)   -- EditModeSystemMixin:SetScaleOverride
+            overridden = overridden + 1
+            self:SetScaleBase(value)
+        end
+        function cluster.GetScale(self) return self.scale end
+        function cluster.IsProtected() return false end
+        local _, module = boot({}, { beforeInit = nil })
+        _G.MinimapCluster = cluster
+        module:ApplyScale()
+        expect_eq(cluster.scale, 0.9, "à 100 %, la taille du mode Édition reste")
+        module.db.scale = 1.3
+        module:ApplyScale()
+        expect_eq(cluster.scale, 1.3)
+        module.db.scale = 1
+        module:ApplyScale()
+        expect_eq(cluster.scale, 0.9, "taille d'origine rendue")
+        expect_eq(overridden, 0)
         _G.MinimapCluster = nil
     end)
 end)

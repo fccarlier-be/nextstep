@@ -123,19 +123,41 @@ function MinimapModule:Apply()
     self:ApplyScale()
 end
 
--- Taille de la minimap (échelle de son cadre), jamais en combat s'il est protégé.
+-- Change l'échelle du cadre sans passer par le mode Édition. MinimapCluster en est un
+-- cadre : sa méthode SetScale est remplacée par du Lua de Blizzard
+-- (EditModeSystemMixin:SetScaleOverride) qui replace le cadre, marque les ancrages du
+-- mode Édition comme changés et relance le suivi d'objectifs. Lancé depuis l'addon, ce
+-- code est souillé, et le mode Édition comme le suivi le restent (erreurs
+-- « GetAuraDataByIndex() […] tainted »). SetScaleBase est la méthode d'origine du client.
+local function setScale(frame, scale)
+    local current = frame:GetScale()
+    if current and math.abs(current - scale) < 0.001 then
+        return
+    end
+    local base = type(frame.SetScaleBase) == "function" and frame.SetScaleBase or frame.SetScale
+    base(frame, scale)
+end
+
+-- Taille de la minimap (échelle de son cadre), jamais en combat s'il est protégé. À
+-- 100 %, on n'y touche pas : la taille réglée dans le mode Édition reste la sienne.
 function MinimapModule:ApplyScale()
     local cluster = MinimapCluster
-    if not (cluster and cluster.SetScale) then
+    if not (cluster and cluster.SetScale and cluster.GetScale) then
         return
     end
     if InCombatLockdown and InCombatLockdown() and cluster.IsProtected and cluster:IsProtected() then
         return
     end
-    if self.savedScale == nil and cluster.GetScale then
-        self.savedScale = cluster:GetScale()
+    local wanted = self.enabled and tonumber(self.db.scale) or 1
+    if wanted ~= 1 then
+        if self.savedScale == nil then
+            self.savedScale = cluster:GetScale()
+        end
+        setScale(cluster, wanted)
+    elseif self.savedScale ~= nil then
+        setScale(cluster, self.savedScale)
+        self.savedScale = nil
     end
-    cluster:SetScale(self.enabled and (self.db.scale or 1) or (self.savedScale or 1))
 end
 
 -- Retour au zoom le plus large quelques secondes après le dernier cran de molette.
