@@ -656,6 +656,39 @@ describe("Guide en jeu", function()
         expect_eq(#game.errors, 0)
     end)
 
+    it("signale les monstres d'une quête en cours, prévus plus loin, sur le chemin", function()
+        local game, Guide = boot()
+        game.ns.DB.AddGuide(function() return {
+            id = "test/mobs", title = "Mobs", category = "Test", minLevel = 1, maxLevel = 10,
+            steps = {
+                { title = "Far away", goals = { { t = "goto", map = MAP, x = 20, y = 80, f = "e", r = 5 } } },
+                { title = "Later", goals = {
+                    { t = "kill", quest = 911, oi = 1, npc = 6, map = MAP, f = "e",
+                      spotsPacked = "90,10,0,1,3;50,40,0,2,5" },
+                    { t = "kill", quest = 912, oi = 1, npc = 6, map = MAP, f = "e", spotsPacked = "50,40,0,2,5" },
+                    { t = "collect", quest = 913, oi = 1, item = 1, map = MAP, f = "e", spotsPacked = "50,40,0,2,5" },
+                } },
+            },
+        } end)
+        game:acceptQuest(911, { kill() })
+        game:acceptQuest(913, { { text = "Fur: 4/4", finished = true } })
+        game:fire("QUEST_LOG_UPDATE")
+        game.player.position = worldOf(game.ns, 50, 41)
+        Guide:Start("test/mobs")
+        local list = Guide:NearbyActions()
+        expect_eq(#list, 1, "la 912 n'est pas dans le journal, l'objectif de la 913 est rempli")
+        expect_eq(list[1].kind, "kill")
+        expect_eq(Guide.result.guide.steps[list[1].step].goals[list[1].goal].quest, 911)
+        expect_eq(list[1].seconds, 0, "au milieu des monstres")
+        expect(hasText(Guide, "Here too"))
+
+        game.player.position = worldOf(game.ns, 80, 60)
+        expect_eq(#Guide:NearbyActions(), 0, "monstres à l'écart de la route : rien")
+        game.player.position = worldOf(game.ns, 60, 26.7)
+        expect_eq(#Guide:NearbyActions(), 1, "zone des monstres sur la route de l'objectif")
+        expect_eq(#game.errors, 0)
+    end)
+
     it("calcule distance et direction en coordonnées monde", function()
         local game = boot()
         local Navigation = game.ns.Navigation

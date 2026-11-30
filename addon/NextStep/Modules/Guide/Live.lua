@@ -203,6 +203,33 @@ local function detourYards(goal, target)
     return d + math.sqrt(dn * dn + dw * dw) - direct
 end
 
+-- Monstres à tuer (ou objets à leur prendre) pour une quête déjà dans le journal, que le
+-- guide fait faire plus loin : leurs zones d'apparition comptent comme proches jusqu'à
+-- NEARBY_MOBS_YARDS (on les voit de loin), sinon le détour par la plus avantageuse.
+local NEARBY_MOBS_YARDS = 80
+local MOB_GOALS = { kill = true, collect = true }
+
+-- Clé d'un objectif de quête : la quête, le genre et l'objectif du journal.
+local function questGoalKey(goal)
+    return goal.quest .. goal.t .. (goal.oi or "")
+end
+
+-- Distance et détour (yards) jusqu'à la zone d'apparition la plus avantageuse.
+local function bestSpot(goal, target)
+    local bestDistance, bestDetour
+    for _, spot in ipairs(Navigation.Spots(goal) or {}) do
+        local point = { map = goal.map, x = spot.x, y = spot.y, f = goal.f }
+        local distance = Navigation.DistanceTo(point.map, point.x, point.y, point.f)
+        if distance then
+            local detour = distance <= NEARBY_MOBS_YARDS and 0 or detourYards(point, target)
+            if not bestDetour or detour < bestDetour then
+                bestDistance, bestDetour = distance, detour
+            end
+        end
+    end
+    return bestDistance, bestDetour
+end
+
 function Guide:NearbyActions(result)
     result = result or self.result
     local list = {}
@@ -212,30 +239,42 @@ function Guide:NearbyActions(result)
     local guide, state = result.guide, self.state
     local ctx = { droppedQuests = {}, notOffered = self:NotOffered(), seen = function() return false end }
     local seen = {}
+    -- Les monstres de l'étape en cours et des objectifs en chemin sont déjà affichés.
+    for _, entry in ipairs(self:OpenGoals(result)) do
+        local goal = guide.steps[entry.step].goals[entry.goal]
+        if goal.quest and MOB_GOALS[goal.t] then
+            seen[questGoalKey(goal)] = true
+        end
+    end
     local target = self:ArrowGoal()
     local budget = (self.db.alongDetour or 30) * RUN_SPEED
     for i = result.current + 1, #guide.steps do
         for j, goal in ipairs(guide.steps[i].goals) do
             local q = goal.quest
-            if q and not seen[q .. goal.t] and goal.map and goal.x and goal.y
-                and not (self.char.ignoredQuests or {})[q]
-                and (goal.t == "accept" or goal.t == "turnin") then
-                local ready
-                if goal.t == "accept" then
-                    ready = ns.GuideGoals.Evaluate(goal, state, ctx).status == "todo"
-                else
-                    ready = state:InLog(q) and state:Complete(q)
-                end
-                if ready then
-                    local distance = Navigation.DistanceTo(goal.map, goal.x, goal.y, goal.f)
-                    local detour = distance and distance > NEARBY_YARDS and detourYards(goal, target)
-                    if distance and (distance <= NEARBY_YARDS or detour <= budget) then
-                        seen[q .. goal.t] = true
-                        list[#list + 1] = {
-                            step = i, goal = j, kind = goal.t,
-                            seconds = detour and detour / RUN_SPEED or 0,
-                        }
+            local ignored = q and (self.char.ignoredQuests or {})[q]
+            if q and not ignored and goal.map and not seen[questGoalKey(goal)] then
+                local distance, detour
+                if (goal.t == "accept" or goal.t == "turnin") and goal.x and goal.y then
+                    local ready
+                    if goal.t == "accept" then
+                        ready = ns.GuideGoals.Evaluate(goal, state, ctx).status == "todo"
+                    else
+                        ready = state:InLog(q) and state:Complete(q)
                     end
+                    if ready then
+                        distance = Navigation.DistanceTo(goal.map, goal.x, goal.y, goal.f)
+                        detour = distance and (distance <= NEARBY_YARDS and 0 or detourYards(goal, target))
+                    end
+                elseif MOB_GOALS[goal.t] and goal.spotsPacked and state:InLog(q)
+                    and ns.GuideGoals.Evaluate(goal, state, ctx).status == "todo" then
+                    distance, detour = bestSpot(goal, target)
+                end
+                if distance and detour <= budget then
+                    seen[questGoalKey(goal)] = true
+                    list[#list + 1] = {
+                        step = i, goal = j, kind = goal.t,
+                        seconds = detour / RUN_SPEED,
+                    }
                 end
             end
         end
