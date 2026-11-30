@@ -175,6 +175,24 @@ function Guide:QuestGiverSpot(quest, guide)
     end
 end
 
+-- Ouvre la carte du monde (sur mapID s'il est donné) par C_Map.OpenWorldMap, qui ne
+-- souille pas l'interface. OpenWorldMap et ToggleWorldMap, appelés depuis un addon,
+-- souillent la carte : Blizzard replace alors ses fenêtres du mode Édition et le suivi
+-- d'objectifs, qui ne peut plus lire les auras. Sans C_Map.OpenWorldMap, rien n'est fait.
+function Guide.OpenWorldMap(mapID)
+    if InCombatLockdown and InCombatLockdown() then
+        return false
+    end
+    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() and not mapID then
+        return true
+    end
+    local open = C_Map and C_Map.OpenWorldMap
+    if type(open) ~= "function" then
+        return false
+    end
+    return (pcall(open, mapID))
+end
+
 -- Pointe la flèche (et un repère sur la carte) vers le donneur d'une quête pas encore
 -- prise, et ouvre la carte du monde sur sa zone (hors combat).
 function Guide:PointToGiver(quest, guide)
@@ -186,9 +204,7 @@ function Guide:PointToGiver(quest, guide)
     self:PointTo(spot, L["Take %s"]:format(name))
     local giver = spot.npc and ns.DB:GetName("npc", spot.npc, guide)
     ns:Print(L["The arrow points to %s. Right-click it to go back to the guide."]:format(giver or name))
-    if OpenWorldMap and not (InCombatLockdown and InCombatLockdown()) then
-        OpenWorldMap(spot.map)
-    end
+    Guide.OpenWorldMap(spot.map)
     return true
 end
 
