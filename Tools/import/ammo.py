@@ -90,13 +90,43 @@ def kind_of(title):
     return None
 
 
+def faction_of(template):
+    return "A" if template in ALLIANCE else "H" if template in HORDE else "N"
+
+
+npcs = read_jsonl("npc")
+templates = {npc["id"]: npc.get("faction_template") for npc in npcs}
+NEIGHBOURS = 150   # yards
+
+
+def faction_nearby(npc_id):
+    """Faction d'un PNJ sans modèle connu, d'après ses voisins : A ou H quand seuls des
+    PNJ de cette faction l'entourent (Netali Proudwind, à Thunder Bluff), sinon N."""
+    seen = set()
+    for spawn in spawns[npc_id]:
+        for other, others in spawns.items():
+            if other == npc_id or templates.get(other) is None:
+                continue
+            for o in others:
+                if o["map"] == spawn["map"] and \
+                        (o["x"] - spawn["x"]) ** 2 + (o["y"] - spawn["y"]) ** 2 < NEIGHBOURS ** 2:
+                    seen.add(faction_of(templates[other]))
+                    break
+    if "A" in seen and "H" not in seen:
+        return "A"
+    if "H" in seen and "A" not in seen:
+        return "H"
+    return "N"
+
+
 rows = []
-for npc in read_jsonl("npc"):
+for npc in npcs:
     kind = npc.get("subname") and kind_of(npc["subname"])
     if not kind or npc["id"] not in spawns:
         continue
     template = npc.get("faction_template")
-    faction = "A" if template in ALLIANCE else "H" if template in HORDE else "N"
+    # Sans modèle de faction, forever-db ne dit rien : on regarde le voisinage.
+    faction = faction_of(template) if template is not None else faction_nearby(npc["id"])
     # Un seul point par vendeur : le premier sur une carte connue (les doublons d'un
     # même PNJ sont rares chez les marchands).
     for spawn in spawns[npc["id"]]:

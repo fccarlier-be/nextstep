@@ -289,7 +289,7 @@ DB.ammoVendors = {
 }
 ```
 
-- Une chaîne par PNJ : munitions présumées (`a` flèches, `b` balles, `ab` les deux), faction (`A`, `H`, `N` pour les deux), carte monde, nord, ouest (yards, comme `UnitPosition`), carte du client, x, y (pour cent), puis le nom anglais après `|`.
+- Une chaîne par PNJ : munitions présumées (`a` flèches, `b` balles, `ab` les deux), faction (`A`, `H`, `N` pour les deux ; sans faction dans forever-db, celle des PNJ qui l'entourent quand ils sont tous de la même), carte monde, nord, ouest (yards, comme `UnitPosition`), carte du client, x, y (pour cent), puis le nom anglais après `|`.
 - forever-db ne dit pas ce que vend un marchand : il est retenu sur son titre (« Bowyer », « Gunsmith », « General Supplies »…). Ce qu'il vend vraiment est appris en jeu à l'ouverture du marchand et gardé dans les réglages du module `Ammo` (`vendors`), qui l'emportent sur l'import.
 
 ## Expérience des quêtes

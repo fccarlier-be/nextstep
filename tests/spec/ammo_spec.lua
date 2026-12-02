@@ -124,6 +124,7 @@ describe("Munitions du chasseur", function()
         local _, ammo = boot({ ranged = 2504 }, { faction = "Alliance" })
         for _, vendor in ipairs(ammo:Vendors("a")) do
             expect(vendor.npc ~= 3165, "Ghrawt est de la Horde")
+            expect(vendor.npc ~= 207743, "Netali Proudwind est à Thunder Bluff")
         end
     end)
 
