@@ -187,6 +187,9 @@ files["Tools/diagnostic/**"] = {
         "UnitInRange", "CheckInteractDistance", "UnitIsVisible", "date", "LibStub", "SettingsPanel",
         -- Médias (/nsdiag media).
         "CreateColor", "GameFontNormal", "GetQuestLink",
+        -- Maître de vol.
+        "Enum", "ERR_NEWTAXIPATH", "GetTaxiMapID", "hooksecurefunc", "NumTaxiNodes", "TakeTaxiNode", "TaxiNodeName",
+        "UnitOnTaxi",
     },
 }
 

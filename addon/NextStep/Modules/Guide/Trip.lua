@@ -806,6 +806,9 @@ function Guide:OnTakeTaxi(slot)
             end
         end
     end
+    if destination and self.OnFlightTaken then
+        self:OnFlightTaken(destination)
+    end
     if destination and self.taxiOrigin then
         self.flight = {
             from = self.taxiOrigin, to = destination, asked = now(),
