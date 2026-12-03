@@ -8,4 +8,5 @@
 ## Dependencies: NextStep
 
 Data\Guides.lua
+Data\Custom.lua
 Data.lua
