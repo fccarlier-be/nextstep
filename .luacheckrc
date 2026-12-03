@@ -195,6 +195,15 @@ files["tests/**"] = {
     ignore = { "11." },
 }
 
+-- Guides sur mesure : l'outil charge les fichiers de données, qui écrivent dans NextStep ;
+-- les recettes portent des textes de guide sur une ligne, comme les données importées.
+files["Tools/custom/**"] = {
+    globals = { "NextStep" },
+}
+files["Tools/custom/recipes/**"] = {
+    max_line_length = false,
+}
+
 -- Banc d'essai du calculateur de chemins : simule l'API du jeu par des globales.
 files["Tools/import/navcheck.lua"] = {
     globals = { "C_EncodingUtil", "Enum", "C_Timer", "debugprofilestop", "GetTime", "InCombatLockdown",

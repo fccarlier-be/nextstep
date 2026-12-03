@@ -330,3 +330,96 @@ describe("Corrections des guides (Data/Overrides)", function()
         expect_eq(#game.errors, 0)
     end)
 end)
+
+describe("Guides sur mesure (Data/Custom.lua)", function()
+    local ILHRON = "custom/alliance/ilhron-56-60"
+
+    local function questsOf(guide)
+        local found = {}
+        for _, step in ipairs(guide.steps) do
+            for _, goal in ipairs(step.goals) do
+                if goal.quest and (goal.t == "accept" or goal.t == "turnin") then
+                    found[goal.quest] = true
+                end
+            end
+        end
+        return found
+    end
+
+    it("charge le guide d'Ilhron pour un chasseur de l'Alliance seulement", function()
+        local guide = wow.boot({ faction = "Alliance" }).ns.DB:GetGuide(ILHRON)
+        expect(guide, "guide chargé")
+        expect_eq(guide.category, "Leveling")
+        expect_eq(guide.faction, "Alliance")
+        expect_eq(#guide.classes, 1)
+        expect_eq(guide.classes[1], "HUNTER")
+        expect(#guide.steps > 100, #guide.steps .. " étapes")
+        expect_eq(wow.boot({ faction = "Horde" }).ns.DB:GetGuide(ILHRON), nil)
+    end)
+
+    it("ne garde aucune quête dont un objectif dépend d'un butin incertain", function()
+        local found = questsOf(wow.boot({ faction = "Alliance" }).ns.DB:GetGuide(ILHRON))
+        -- Fourrure épaisse de yéti (3783, 977), textes cryptés (8318, 8323), étoffe runique
+        -- (6031), bajoues et poumons des Terres foudroyées (2581, 2583), gouttelettes (5086).
+        for _, quest in ipairs({ 3783, 977, 8318, 8323, 6031, 2581, 2583, 5086 }) do
+            expect(not found[quest], "quête " .. quest .. " retirée")
+        end
+        -- Quêtes sûres gardées : objets ramassés dans le monde, monstres à tuer.
+        for _, quest in ipairs({ 5097, 4972, 8284, 2681, 8464 }) do
+            expect(found[quest], "quête " .. quest .. " gardée")
+        end
+    end)
+
+    it("n'emporte que les fiches de maîtres d'un chasseur de l'Alliance", function()
+        local guide = wow.boot({ faction = "Alliance" }).ns.DB:GetGuide(ILHRON)
+        for _, entry in ipairs(guide.pool) do
+            expect(entry.faction ~= "H", "pas de maître de la Horde")
+            local hunter = not entry.classes
+            for _, class in ipairs(entry.classes or {}) do
+                hunter = hunter or class == "HUNTER"
+            end
+            expect(hunter, "maître du chasseur : " .. tostring(entry.npc))
+        end
+        for _, step in ipairs(guide.steps) do
+            for _, goal in ipairs(step.goals) do
+                for _, index in ipairs(goal.candidates or {}) do
+                    expect(guide.pool[index], "fiche " .. index .. " présente")
+                end
+            end
+        end
+    end)
+
+    it("reprend les traductions des guides dont il est composé", function()
+        local DB = wow.boot({ locale = "frFR", faction = "Alliance" }).ns.DB
+        local guide = DB:GetGuide(ILHRON)
+        -- Les traductions propres aux guides d'origine (« Fly to … » de Polestar) ne sont
+        -- rangées que sous leur identifiant : le guide composé doit les retrouver.
+        local checked = 0
+        for _, step in ipairs(guide.steps) do
+            for _, text in ipairs({ step.title or false, step.note or false }) do
+                for _, source in ipairs(text and guide.textsFrom or {}) do
+                    local theirs = DB.texts.frFR.guides[source]
+                    if theirs and theirs[text] then
+                        expect_eq(DB:Translate(text, guide), theirs[text])
+                        checked = checked + 1
+                        break
+                    end
+                end
+            end
+        end
+        expect(checked > 0, "aucun texte propre aux guides d'origine")
+        expect_eq(DB:Translate("Fly to {area:1537}", guide), "Prendre un vol pour {area:1537}")
+        expect_eq(DB:Translate(guide.title, guide), "Ilhron : du 56 au 60, sans butin incertain")
+        expect_eq(DB:Translate(guide.folder), "Sur mesure")
+    end)
+
+    it("préfère la traduction propre au guide à celle des guides d'origine", function()
+        local DB = wow.boot({ locale = "frFR" }).ns.DB
+        DB:AddTexts("frFR", "source", function() return { Hello = "Bonjour", Bye = "Au revoir" } end)
+        DB:AddTexts("frFR", "mine", function() return { Hello = "Salut" } end)
+        local guide = { id = "mine", textsFrom = { "source" } }
+        expect_eq(DB:Translate("Hello", guide), "Salut")
+        expect_eq(DB:Translate("Bye", guide), "Au revoir")
+        expect_eq(DB:Translate("Bye", { id = "other" }), "Bye")
+    end)
+end)

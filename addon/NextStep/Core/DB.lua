@@ -222,7 +222,8 @@ local function translateTemplate(templates, text)
 end
 
 -- Traduction d'un texte de guide : traduction de Polestar, sinon formule récurrente
--- traduite par NextStep, sinon l'anglais.
+-- traduite par NextStep, sinon l'anglais. Un guide composé d'étapes d'autres guides
+-- (guide.textsFrom, guides sur mesure) reprend aussi leurs traductions.
 function DB:Translate(text, guide)
     if not text then
         return text
@@ -230,7 +231,15 @@ function DB:Translate(text, guide)
     local texts = self.texts[self.locale]
     if texts then
         local own = guide and texts.guides[guide.id]
-        local translated = own and own[text] or texts.shared[text]
+        local translated = own and own[text]
+        for _, source in ipairs(not translated and guide and guide.textsFrom or {}) do
+            local theirs = texts.guides[source]
+            translated = theirs and theirs[text]
+            if translated then
+                break
+            end
+        end
+        translated = translated or texts.shared[text]
         if translated then
             return translated
         end

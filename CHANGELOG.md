@@ -7,6 +7,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 ## [Non publié]
 
 ### Ajouté
+- **Guide sur mesure « Ilhron : du 56 au 60, sans butin incertain »** (Montée de niveau › Sur mesure, chasseur de l'Alliance) : Steppes ardentes, Maleterres de l'Ouest, Berceau-de-l'Hiver, Mont Hyjal et Silithus, enchaînés par vols et bateaux, sans aucune quête dont un objectif dépend d'un butin à taux inférieur à 100 % ou inconnu. Généré par `Tools/custom/compose.lua` depuis une recette ; le rapport `docs/reports/guide-ilhron-56-60.md` détaille les quêtes retirées et le bilan d'expérience. Il faut relancer le jeu (un nouveau fichier de données, `/reload` ne suffit pas).
 - **Numéro de l'étape** dans la fenêtre du guide : « Étape 14 sur 52 », compté parmi les étapes de ton personnage (faction, race, classe), sans les étapes en chemin.
 - **Prévision de niveau** dans la fenêtre du guide : « Niveau 34 vers l'étape 18 · environ 25 min à ton rythme », d'après l'expérience des quêtes que le guide fait rendre (forever-db, réduite comme dans le jeu pour les quêtes trop basses) et l'expérience par heure de la session. Avant une étape « atteindre le niveau X » : en bonne voie, ou le nombre de barres qui manqueront.
 

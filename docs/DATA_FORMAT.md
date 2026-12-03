@@ -86,6 +86,7 @@ G(function() return {
 | `zone` | nombre | `uiMapID` de la zone principale |
 | `next` | liste | Guides suivants ; plusieurs = choix (« Choisis ton chemin »), le premier par défaut |
 | `names` | table | Variantes anglaises propres au guide (`["genre:id"] = nom`) |
+| `textsFrom` | liste | Guides dont celui-ci reprend les traductions (guides sur mesure) : `DB:Translate` cherche dans le guide, puis dans ceux-là, puis dans les textes communs |
 | `pool` | liste | Fiches de maîtres (PNJ, position, faction `A`/`H`/`AH`, classes), référencées par `candidates` |
 | `steps` | liste | Étapes, dans l'ordre |
 | `keywords`, `collects`, `reward`, `why`, `group`, `version` | divers | Repris de Polestar : mots-clés de recherche, objets collectés, récompense du guide, argument, contenu de groupe, version |
@@ -291,6 +292,24 @@ DB.ammoVendors = {
 
 - Une chaîne par PNJ : munitions présumées (`a` flèches, `b` balles, `ab` les deux), faction (`A`, `H`, `N` pour les deux ; sans faction dans forever-db, celle des PNJ qui l'entourent quand ils sont tous de la même), carte monde, nord, ouest (yards, comme `UnitPosition`), carte du client, x, y (pour cent), puis le nom anglais après `|`.
 - forever-db ne dit pas ce que vend un marchand : il est retenu sur son titre (« Bowyer », « Gunsmith », « General Supplies »…). Ce qu'il vend vraiment est appris en jeu à l'ouverture du marchand et gardé dans les réglages du module `Ammo` (`vendors`), qui l'emportent sur l'import.
+
+## Guides sur mesure
+
+`Data/Custom.lua` des addons de faction, généré par `Tools/custom/compose.lua` depuis une recette (`Tools/custom/recipes/*.lua`) :
+
+```powershell
+luajit Tools/custom/compose.lua Tools/custom/recipes/ilhron-56-60.lua [dossier forever-db] [SavedVariables du personnage]
+```
+
+La recette donne l'identifiant, le titre, la faction, les classes, la tranche de niveaux, le fichier de sortie, le rapport (`docs/reports/`) et les **sections**, dans l'ordre : une tranche d'un guide importé (`guide`, `from`, `to`, numéros d'étapes) ou des étapes écrites à la main (`steps`). Le guide composé :
+
+- garde les fiches de maîtres de sa faction et de ses classes, et renumérote les `candidates` ;
+- retire les quêtes dont un objectif dépend d'un **butin incertain**, et celles qui en dépendent par leurs prérequis. Un objet est sûr s'il vient d'un objet du monde, ou s'il tombe à 100 % d'un monstre normal (d'un élite ou d'un boss, seulement s'il n'en faut qu'un), sans trop de sources à taux partiel. Un objet que forever-db ne connaît pas est sûr s'il est donné par une quête ou si Polestar ne le fait prendre que sur des objets. Sont aussi retirées les quêtes répétables, celles lancées par un objet incertain et les quêtes de groupe, d'élite, de donjon et de raid. `exclude` et `allow` de la recette forcent le choix ;
+- retire les acceptations sans rendu plus loin, les étapes vidées, les trajets devenus inutiles et les objectifs `level` ;
+- met dans une étape `when onquest` les objectifs placés avant l'acceptation de leur quête ;
+- préfixe les `label` par la section (`s3:…`) et reprend les traductions de ses guides d'origine (`textsFrom`).
+
+Le rapport liste les sections, les quêtes retirées et leur raison, les quêtes gardées, et un bilan d'expérience (quêtes et monstres des objectifs) depuis le niveau de départ. Avec les SavedVariables, il compte comme faites les quêtes des guides déjà finis ; en jeu, le guide saute de lui-même les quêtes rendues.
 
 ## Expérience des quêtes
 
