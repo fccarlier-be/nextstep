@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-03
+
 ### Ajouté
 - **Guide sur mesure « Ilhron : du 56 au 60, sans butin incertain »** (Montée de niveau › Sur mesure, chasseur de l'Alliance) : Steppes ardentes, Maleterres de l'Ouest, Berceau-de-l'Hiver, Mont Hyjal et Silithus, enchaînés par vols et bateaux, sans aucune quête dont un objectif dépend d'un butin à taux inférieur à 100 % ou inconnu. Généré par `Tools/custom/compose.lua` depuis une recette ; le rapport `docs/reports/guide-ilhron-56-60.md` détaille les quêtes retirées et le bilan d'expérience. Il faut relancer le jeu (un nouveau fichier de données, `/reload` ne suffit pas).
 - **Numéro de l'étape** dans la fenêtre du guide : « Étape 14 sur 52 », compté parmi les étapes de ton personnage (faction, race, classe), sans les étapes en chemin.
@@ -291,7 +293,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 - **Feuille de route** : la v0.1 devient le plus petit guide jouable (état du joueur, fenêtre, flèche simple, `/ns`) ; ses compléments (carte et minimap, sorts à apprendre, célébration de niveau, niveau des zones, journal) forment la phase 4b, publiés un par un en v0.1.x dès qu'ils sont prêts.
 - Version des addons : les TOC portent `@project-version@`, remplacé par le tag à l'empaquetage ; `dev` s'affiche quand l'addon tourne depuis le dépôt.
 
-[Non publié]: https://github.com/fccarlier-be/nextstep/compare/v0.4.4...HEAD
+[Non publié]: https://github.com/fccarlier-be/nextstep/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/fccarlier-be/nextstep/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/fccarlier-be/nextstep/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/fccarlier-be/nextstep/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/fccarlier-be/nextstep/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/fccarlier-be/nextstep/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/fccarlier-be/nextstep/compare/v0.4.5...v0.5.0
+[0.4.5]: https://github.com/fccarlier-be/nextstep/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/fccarlier-be/nextstep/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/fccarlier-be/nextstep/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/fccarlier-be/nextstep/compare/v0.4.1...v0.4.2

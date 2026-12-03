@@ -56,6 +56,8 @@ Copier tout ce qui se trouve entre les deux marques. Mise en page en Markdown pu
 - 📜 **Spells to learn**: what your class trainer has for you now and at every coming level, with the cost; the trainer step is ticked once there is nothing new.
 - 📖 **Guide journal**: every guide for your character by category, "Choose your path" at the top, progress, details and one click to follow.
 - 🔀 **Detours are fine**: follow an off-route quest chain, and the guide catches up on its own when you come back.
+- 🛤️ **On your route**: quests the guide plans later whose giver is on your way, and monsters for quests already in your log, with the detour they cost.
+- ⏱️ **Where you stand**: "Step 14 of 52", and the level you will reach at a coming step, with an estimate of the time at your pace.
 - 🚩 **No surprises**: an abandoned quest is flagged instead of sending the guide backwards.
 - 💡 **Tips along the way**: when you are ahead of the curve, when quests turn grey, and the next guide offered when you finish one.
 - 💾 **Per character**: each character keeps their own progress.
@@ -81,6 +83,7 @@ Copier tout ce qui se trouve entre les deux marques. Mise en page en Markdown pu
 - 🎁 **Quest rewards**: the one to take is framed, with the reason; never picked for you.
 - 🔔 **Upgrade alert** when better gear lands in your bags, one click to equip.
 - 🏰 **Dungeons tab**: the quests to pick up before each dungeon, the remaining steps of their quest chains with the giver and zone, and boss loot with the gain for your spec.
+- 🗺️ **Dungeon maps**: inside a dungeon, the world map shows its map with bosses (greyed once killed), rare bosses, quest NPCs, the entrance and the ways between floors.
 - 🧭 **Gear not to miss** in the next five levels, with where it comes from, and the next milestones (spells, class quests, bags, mount).
 
 ## ⚒️ Professions
@@ -124,6 +127,8 @@ Copier tout ce qui se trouve entre les deux marques. Mise en page en Markdown pu
 - 📜 **Sorts à apprendre** : ce que ton maître de classe a pour toi maintenant et à chaque niveau à venir, avec le prix ; l'étape « maître de classe » se valide quand il n'y a rien de nouveau.
 - 📖 **Journal du guide** : tous les guides de ton personnage par catégorie, « Choisis ton chemin » en tête, avancement, détail et un clic pour suivre.
 - 🔀 **Les détours ne posent pas de problème** : suis une suite de quêtes hors route, le guide se recale tout seul à ton retour.
+- 🛤️ **Sur ta route** : les quêtes que le guide prévoit plus loin et dont le donneur est sur ton chemin, et les monstres des quêtes déjà dans ton journal, avec le détour qu'ils coûtent.
+- ⏱️ **Où tu en es** : « Étape 14 sur 52 », et le niveau que tu auras à une étape à venir, avec le temps estimé à ton rythme.
 - 🚩 **Pas de mauvaise surprise** : une quête abandonnée est signalée, sans faire reculer le guide.
 - 💡 **Des conseils en chemin** : quand tu es en avance de niveau, quand les quêtes deviennent grises, et le guide suivant proposé à la fin.
 - 💾 **Par personnage** : chaque personnage garde sa propre progression.
@@ -149,6 +154,7 @@ Copier tout ce qui se trouve entre les deux marques. Mise en page en Markdown pu
 - 🎁 **Récompenses de quête** : celle à prendre est encadrée, avec la raison ; jamais choisie à ta place.
 - 🔔 **Alerte d'amélioration** quand un meilleur objet arrive dans tes sacs, équipé d'un clic.
 - 🏰 **Onglet Donjons** : les quêtes à prendre avant chaque donjon, les étapes restantes de leur suite avec le donneur et sa zone, et le butin des boss avec le gain pour ta spécialisation.
+- 🗺️ **Cartes des donjons** : en donjon, la carte du monde montre la carte du donjon avec les boss (grisés une fois tués), les boss rares, les PNJ de quêtes, l'entrée et les passages d'un étage à l'autre.
 - 🧭 **Équipement à ne pas rater** d'ici cinq niveaux, avec sa provenance, et les prochains jalons (sorts, quêtes de classe, sacs, monture).
 
 ## ⚒️ Métiers
@@ -188,6 +194,8 @@ NextStep builds on these open-source projects. Thanks to their authors! / NextSt
 - **[forever-db](https://github.com/fitzforge/polestar/tree/next/forever-db)** (Polestar) and its sources: quests, quest chains and givers for the dungeon tab and the advice mode / quêtes, suites et donneurs pour l'onglet Donjons et le mode conseil *(GPL-3.0)*
 - **ForeverLevelingBiS** by Thunder, via Polestar: boss loot, crafted leveling gear / butin des boss, équipement fabriqué *(MIT)*
 - **[wowsims](https://github.com/wowsims)**, via Polestar: stat weights / poids de stats *(MIT)*
+- **DungeonJournal** by Exehn: dungeon map positions (bosses, rare bosses, entrances, floor links, quest NPCs); its maps of Forever's own dungeons are read from its folder when installed / positions des cartes des donjons ; ses cartes des donjons propres à Forever sont lues dans son dossier quand il est installé
+- **Santiago Reyes** ([sreyesmaps.com](https://sreyesmaps.com)), via DungeonJournal: maps of Blackmaw Hold and Atal'Byzal / cartes de Blackmaw Hold et d'Atal'Byzal
 
 🎨 The logo was generated with AI (FLUX.2 [klein], background removed with BiRefNet). / Le logo a été généré par IA (FLUX.2 [klein], détourage avec BiRefNet).
 
