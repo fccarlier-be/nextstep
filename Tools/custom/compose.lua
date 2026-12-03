@@ -224,6 +224,58 @@ for _, guide in pairs(guides) do
     end
 end
 
+-- Choix du joueur, lus dans les SavedVariables quand la recette le demande
+-- (recipe.honorIgnored) : quêtes ignorées (clic droit dans le guide), et réponses aux
+-- quêtes de groupe (« la faire » : gardée même en solo, souvent déjà commencée).
+local ignoredQuests, answers = {}, {}
+if recipe.honorIgnored and SAVED then
+    local f = assert(io.open(SAVED, "rb"))
+    local text = f:read("*a")
+    f:close()
+    for q in (text:match('%["ignoredQuests"%] = (%b{})') or ""):gmatch("%[(%d+)%] = true") do
+        ignoredQuests[tonumber(q)] = true
+    end
+    for q, answer in (text:match('%["answers"%] = (%b{})') or ""):gmatch("%[(%d+)%] = (%a+)") do
+        answers[tonumber(q)] = answer == "true"
+    end
+end
+
+-- Quêtes impossibles en solo (recipe.solo), d'après les guides : un objectif qui fait
+-- tuer un élite (group.kind "elite" sans near : près des élites, sans devoir les tuer, la
+-- quête reste faisable), un contenu de groupe, de donjon ou de raid, ou une étape que
+-- Polestar réserve aux groupes (condition when k = "group").
+local function soloProblem(goal)
+    local group = goal.group
+    if type(group) ~= "table" then
+        return nil
+    end
+    if group.kind ~= "elite" then
+        return "contenu " .. tostring(group.kind)
+    end
+    if not group.near then
+        return ("élite à tuer (niveau %s)"):format(group.lvl or "?")
+    end
+end
+
+local groupQuests = {}
+if recipe.solo then
+    for _, guide in pairs(guides) do
+        for _, step in ipairs(guide.steps) do
+            for _, cond in ipairs(step.when or {}) do
+                if cond.k == "group" and not cond.neg and type(cond.q) == "number" and not answers[cond.q] then
+                    groupQuests[cond.q] = groupQuests[cond.q] or "quête de groupe (Polestar)"
+                end
+            end
+            for _, goal in ipairs(step.goals or {}) do
+                local problem = goal.quest and soloProblem(goal)
+                if problem then
+                    groupQuests[goal.quest] = groupQuests[goal.quest] or problem
+                end
+            end
+        end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Quêtes à butin incertain
 ---------------------------------------------------------------------------
@@ -292,6 +344,12 @@ local function ownReasons(q)
     local manual = recipe.exclude and recipe.exclude[q]
     if manual then
         reasons[#reasons + 1] = manual
+    end
+    if ignoredQuests[q] then
+        reasons[#reasons + 1] = "ignorée en jeu"
+    end
+    if groupQuests[q] then
+        reasons[#reasons + 1] = groupQuests[q]
     end
     local info = quests[q]
     if info and info.repeatable then
@@ -490,6 +548,10 @@ end
 local function keepGoal(goal)
     -- Paliers de niveau des guides d'origine : avec moins de quêtes, ils bloqueraient.
     if goal.t == "level" or not onlyForUs(goal.only) then
+        return false
+    end
+    -- En solo, pas d'élite à tuer, même facultatif.
+    if recipe.solo and soloProblem(goal) then
         return false
     end
     local q = questOf(goal)

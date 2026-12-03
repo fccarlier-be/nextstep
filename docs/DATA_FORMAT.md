@@ -295,7 +295,7 @@ DB.ammoVendors = {
 
 ## Guides sur mesure
 
-`Data/Custom.lua` des addons de faction, généré par `Tools/custom/compose.lua` depuis une recette (`Tools/custom/recipes/*.lua`) :
+`Data/Custom.lua` et `Data/Custom/*.lua` des addons de faction (un fichier par guide, chacun dans le TOC), générés par `Tools/custom/compose.lua` depuis une recette (`Tools/custom/recipes/*.lua`) :
 
 ```powershell
 luajit Tools/custom/compose.lua Tools/custom/recipes/ilhron-56-60.lua [dossier forever-db] [SavedVariables du personnage]
@@ -305,6 +305,8 @@ La recette donne l'identifiant, le titre, la faction, les classes, la tranche de
 
 - garde les fiches de maîtres de sa faction et de ses classes, et renumérote les `candidates` ;
 - retire les quêtes dont un objectif dépend d'un **butin incertain**, et celles qui en dépendent par leurs prérequis. Un objet est sûr s'il vient d'un objet du monde, ou s'il tombe à 100 % d'un monstre normal (d'un élite ou d'un boss, seulement s'il n'en faut qu'un), sans trop de sources à taux partiel. Un objet que forever-db ne connaît pas est sûr s'il est donné par une quête ou si Polestar ne le fait prendre que sur des objets. Sont aussi retirées les quêtes répétables, celles lancées par un objet incertain et les quêtes de groupe, d'élite, de donjon et de raid. `exclude` et `allow` de la recette forcent le choix ;
+- avec `solo = true`, retire aussi les quêtes où il faut tuer un élite (objectif `group.kind = "elite"` sans `near`), le contenu de groupe, de donjon ou de raid, et les quêtes que Polestar réserve aux groupes (condition `when` `group`). Les quêtes au milieu d'élites (`near`) restent ;
+- avec `honorIgnored = true` et les SavedVariables, retire les quêtes ignorées en jeu et garde les quêtes de groupe auxquelles le joueur a répondu « la faire » ;
 - retire les acceptations sans rendu plus loin, les étapes vidées, les trajets devenus inutiles et les objectifs `level` ;
 - met dans une étape `when onquest` les objectifs placés avant l'acceptation de leur quête ;
 - préfixe les `label` par la section (`s3:…`) et reprend les traductions de ses guides d'origine (`textsFrom`).

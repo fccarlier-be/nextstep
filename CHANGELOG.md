@@ -6,6 +6,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+### Ajouté
+- **Guide sur mesure « Ilhron : du 57 au 60, en solo »** (Montée de niveau › Sur mesure, chasseur de l'Alliance) : le même trajet que le guide du 56 au 60, sans les quêtes de groupe. Sont retirées la suite du Héros déchu, les quêtes où il faut tuer un élite, celles que Polestar réserve aux groupes, et les quêtes ignorées en jeu. L'outil `Tools/custom/compose.lua` gagne pour cela les options `solo` et `honorIgnored`. Il faut relancer le jeu (un nouveau fichier de données, `/reload` ne suffit pas).
+
 ## [0.7.0] - 2026-12-03
 
 ### Ajouté

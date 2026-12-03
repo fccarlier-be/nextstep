@@ -413,6 +413,30 @@ describe("Guides sur mesure (Data/Custom.lua)", function()
         expect_eq(DB:Translate(guide.folder), "Sur mesure")
     end)
 
+    it("garde le guide solo d'Ilhron sans quête de groupe ni élite à tuer", function()
+        local DB = wow.boot({ locale = "frFR", faction = "Alliance" }).ns.DB
+        local guide = DB:GetGuide("custom/alliance/ilhron-57-60")
+        expect(guide, "guide solo chargé")
+        expect_eq(guide.minLevel, 57)
+        expect_eq(DB:Translate(guide.title, guide), "Ilhron : du 57 au 60, en solo")
+        local found = questsOf(guide)
+        -- Héros déchu, A Final Blow, Cult Closure (Polestar : quêtes de groupe), Drawing
+        -- Down the Malevolent (élite à tuer), Heroes of Darrowshire.
+        for _, quest in ipairs({ 2681, 2702, 2701, 5242, 93584, 96003, 5168 }) do
+            expect(not found[quest], "quête " .. quest .. " retirée")
+        end
+        for _, quest in ipairs({ 5097, 4972, 8284, 8464 }) do
+            expect(found[quest], "quête " .. quest .. " gardée")
+        end
+        for _, step in ipairs(guide.steps) do
+            for _, goal in ipairs(step.goals) do
+                local group = goal.group
+                expect(not group or (group.kind == "elite" and group.near),
+                    "pas d'élite à tuer : " .. tostring(goal.npc or goal.quest))
+            end
+        end
+    end)
+
     it("préfère la traduction propre au guide à celle des guides d'origine", function()
         local DB = wow.boot({ locale = "frFR" }).ns.DB
         DB:AddTexts("frFR", "source", function() return { Hello = "Bonjour", Bye = "Au revoir" } end)
