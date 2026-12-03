@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+## [0.7.1] - 2026-12-03
+
 ### Ajouté
 - **Guide sur mesure « Ilhron : du 57 au 60, en solo »** (Montée de niveau › Sur mesure, chasseur de l'Alliance) : le même trajet que le guide du 56 au 60, sans les quêtes de groupe. Sont retirées la suite du Héros déchu, les quêtes où il faut tuer un élite, celles que Polestar réserve aux groupes, et les quêtes ignorées en jeu. L'outil `Tools/custom/compose.lua` gagne pour cela les options `solo` et `honorIgnored`. Il faut relancer le jeu (un nouveau fichier de données, `/reload` ne suffit pas).
 
@@ -296,7 +298,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 - **Feuille de route** : la v0.1 devient le plus petit guide jouable (état du joueur, fenêtre, flèche simple, `/ns`) ; ses compléments (carte et minimap, sorts à apprendre, célébration de niveau, niveau des zones, journal) forment la phase 4b, publiés un par un en v0.1.x dès qu'ils sont prêts.
 - Version des addons : les TOC portent `@project-version@`, remplacé par le tag à l'empaquetage ; `dev` s'affiche quand l'addon tourne depuis le dépôt.
 
-[Non publié]: https://github.com/fccarlier-be/nextstep/compare/v0.7.0...HEAD
+[Non publié]: https://github.com/fccarlier-be/nextstep/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/fccarlier-be/nextstep/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/fccarlier-be/nextstep/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/fccarlier-be/nextstep/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/fccarlier-be/nextstep/compare/v0.5.2...v0.6.0
