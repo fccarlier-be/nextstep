@@ -321,6 +321,20 @@ end
 -- Objectifs ouverts et validations
 ---------------------------------------------------------------------------
 
+-- Objectifs d'une quête : sans la quête dans le journal, ils n'avancent pas.
+local QUEST_OBJECTIVES = { kill = true, collect = true, interact = true, use = true, complete = true }
+
+-- Objectif qui attend l'acceptation de sa quête : ni cible ni repère. Rendre une quête pas
+-- encore acceptée, ou tuer, ramasser, utiliser pour elle : il faut d'abord la prendre
+-- (souvent chez un PNJ de la même étape, ou d'une étape voisine en mode libre).
+local function waitsForAccept(goal, state)
+    local q = goal.quest
+    if not (q and state) or state:InLog(q) or state:TurnedIn(q) then
+        return false
+    end
+    return goal.t == "turnin" or QUEST_OBJECTIVES[goal.t] == true
+end
+
 -- Objectifs encore à faire, dans l'ordre d'affichage : { step, goal, status }.
 -- Mode strict : étape courante puis objectifs en chemin ; mode libre : liste libre.
 function Guide:OpenGoals(result)
@@ -329,25 +343,27 @@ function Guide:OpenGoals(result)
     if not (result and result.current) then
         return list
     end
+    local steps, state = result.guide.steps, self.state
+    local function add(entry)
+        if not waitsForAccept(steps[entry.step].goals[entry.goal], state) then
+            list[#list + 1] = entry
+        end
+    end
     if result.mode == "free" then
         for _, entry in ipairs(result.free) do
-            list[#list + 1] = entry
+            add(entry)
         end
     else
         local i = result.current
-        for j, goal in ipairs(result.guide.steps[i].goals) do
+        for j, goal in ipairs(steps[i].goals) do
             local status = result.steps[i].goals and result.steps[i].goals[j].status
-            -- Rendre une quête pas encore acceptée n'est pas une cible : il faut d'abord
-            -- la prendre (souvent chez un autre PNJ de la même étape).
-            local waiting = goal.t == "turnin" and goal.quest and self.state
-                and not self.state:InLog(goal.quest)
-            if OPEN[status] and not waiting then
-                list[#list + 1] = { step = i, goal = j, status = status, optional = goal.optional }
+            if OPEN[status] then
+                add({ step = i, goal = j, status = status, optional = goal.optional })
             end
         end
     end
     for _, entry in ipairs(result.along) do
-        list[#list + 1] = entry
+        add(entry)
     end
     return list
 end
