@@ -264,6 +264,37 @@ describe("Guide en jeu", function()
         expect_eq(Guide.result.target.goal, 3, "enfin la rendre à Darcy")
     end)
 
+    it("ne vise pas les objectifs d'une quête pas encore acceptée, même en mode libre", function()
+        local game, Guide = boot()
+        game.ns.DB.AddGuide(function() return {
+            id = "test/early", title = "Early", category = "Test", minLevel = 1, maxLevel = 10,
+            steps = {
+                { title = "Giver", goals = {
+                    { t = "accept", quest = 140, npc = 342, map = MAP, x = 30, y = 30, f = "e" },
+                    { t = "kill", quest = 140, oi = 1, npc = 6, count = 5, map = MAP, x = 60, y = 60, f = "e" },
+                } },
+                { title = "Camp", goals = {
+                    { t = "collect", quest = 140, oi = 2, item = 50, count = 3, map = MAP, x = 61, y = 61, f = "e" },
+                } },
+            },
+        } end)
+        game.player.position = worldOf(game.ns, 60, 60)
+        game:fire("QUEST_LOG_UPDATE")
+        local r = Guide:Start("test/early")
+        expect_eq(r.target.goal, 1, "d'abord prendre la quête, même si les monstres sont plus près")
+        r = Guide:SetMode("free")
+        expect_eq(r.target.step, 1, "mode libre : toujours la prise de la quête")
+        expect_eq(r.target.goal, 1)
+        for _, entry in ipairs(Guide:OpenGoals(r)) do
+            expect(entry.step == 1 and entry.goal == 1, "aucun repère pour les objectifs en attente")
+        end
+        game:acceptQuest(140, { kill(), { text = "Item: 0/3", finished = false } })
+        game:fire("QUEST_LOG_UPDATE")
+        expect_eq(Guide.result.target.step, 1)
+        expect_eq(Guide.result.target.goal, 2, "quête prise : les monstres tout près")
+        expect_eq(#game.errors, 0)
+    end)
+
     it("revient à l'étape précédente après un clic de trop", function()
         local game, Guide = boot()
         game:fire("QUEST_LOG_UPDATE")

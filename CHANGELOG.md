@@ -6,6 +6,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+### Corrigé
+- **Objectifs visés avant d'avoir pris la quête** : la flèche et les repères pouvaient envoyer vers les monstres ou les objets d'une quête pas encore acceptée, surtout en mode libre, qui regarde aussi les étapes suivantes au même endroit (Mont Hyjal). Ils attendent maintenant que la quête soit dans le journal : la flèche mène d'abord au donneur.
+
 ## [0.7.1] - 2026-12-03
 
 ### Ajouté
