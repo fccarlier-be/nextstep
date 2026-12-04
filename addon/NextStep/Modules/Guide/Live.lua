@@ -7,6 +7,7 @@
 --   vendor    marchand ouvert (le PNJ indiqué, ou n'importe lequel) ;
 --   train     maître ouvert (un des maîtres proposés par le guide) ;
 --   getfp     carte des vols ouverte (point de vol sans identifiant) ;
+--   fly       vol pris vers le point de vol de l'objectif (TakeTaxiNode, Trip.lua) ;
 --   cast      sort lancé par le joueur.
 
 local _, ns = ...
@@ -116,7 +117,11 @@ function Guide:OnEnable()
             self.live:RecordTaxi(map)
             self:RecordTaxiMap(map)
         end
-        self:OnNpcWindow("getfp", ns.NpcID(UnitGUID("npc")))
+        -- Les points connus viennent d'être relevés : un « getfp » avec identifiant
+        -- n'est pas un objectif à valider, seul un recalcul le constate.
+        if not self:OnNpcWindow("getfp", ns.NpcID(UnitGUID("npc"))) then
+            self:RequestRefresh()
+        end
     end)
     self:RegisterEvent("PLAYER_LEVEL_UP", function(_, _, level)
         self.live:OnEvent("PLAYER_LEVEL_UP", level)
@@ -363,8 +368,9 @@ function Guide:OpenGoals(result)
     return list
 end
 
--- Valide pour la session les objectifs « à valider » ouverts qui répondent à match(goal).
-function Guide:Validate(match)
+-- Valide pour la session les objectifs ouverts qui répondent à match(goal) : ceux
+-- « à valider », ou ceux dont le statut est dans statuses ({ todo = true… }).
+function Guide:Validate(match, statuses)
     local result = self.result
     if not (result and result.current) then
         return false
@@ -375,7 +381,8 @@ function Guide:Validate(match)
     local changed = false
     for _, entry in ipairs(self:OpenGoals(result)) do
         local goal = guide.steps[entry.step].goals[entry.goal]
-        if entry.status == "manual" and match(goal, guide) then
+        local open = entry.status == "manual" or (statuses ~= nil and statuses[entry.status] == true)
+        if open and match(goal, guide) then
             seen[keys.goals[entry.step][entry.goal]] = true
             changed = true
         end
@@ -411,7 +418,17 @@ local function classTrainer(guide, npc)
     return false
 end
 
--- Une fenêtre de PNJ s'ouvre (dialogue, marchand, maître, vols).
+-- Vol pris vers le point de vol node : l'objectif « fly » vers ce point est accompli
+-- sans attendre l'arrivée, constatée par le nom de la région (absent des données
+-- pour Hurlevent, et jamais lu pendant le vol). Sans identifiant, le vol suffit.
+function Guide:OnFlightTaken(node)
+    return self:Validate(function(goal)
+        return goal.t == "fly" and (goal.node == nil or goal.node == node)
+    end, { todo = true })
+end
+
+-- Une fenêtre de PNJ s'ouvre (dialogue, marchand, maître, vols). Vrai si un
+-- objectif a été validé (le guide est alors recalculé).
 function Guide:OnNpcWindow(kind, npc)
     if kind == "train" and classTrainer(self:ActiveGuide(), npc) then
         self:ReadTrainer()
@@ -419,7 +436,7 @@ function Guide:OnNpcWindow(kind, npc)
         -- pas chez le maître tant qu'il n'y a rien de nouveau à apprendre.
         self.char.trainedLevel = (self.state and self.state:Level()) or self.char.trainedLevel
     end
-    self:Validate(function(goal, guide)
+    return self:Validate(function(goal, guide)
         if goal.t ~= kind then
             return false
         end

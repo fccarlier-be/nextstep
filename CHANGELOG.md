@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ### Corrigé
 - **Objectifs visés avant d'avoir pris la quête** : la flèche et les repères pouvaient envoyer vers les monstres ou les objets d'une quête pas encore acceptée, surtout en mode libre, qui regarde aussi les étapes suivantes au même endroit (Mont Hyjal). Ils attendent maintenant que la quête soit dans le journal : la flèche mène d'abord au donneur.
+- **Maître de vol** : le guide constate maintenant le vol pris vers le point de vol prévu dès qu'on le choisit sur la carte des vols, sans attendre l'arrivée. L'arrivée n'était reconnue qu'au nom de la région, absent des guides pour Hurlevent, si bien que les étapes « Prendre le vol pour Hurlevent » restaient ouvertes. Un point de vol appris (avec identifiant) est aussi constaté dès l'ouverture de la carte des vols, au lieu d'attendre le prochain événement du jeu.
+- **Diagnostic** (`/nsdiag`) : relevé automatique chez le maître de vol (carte des vols, états des points, vol choisi, message « nouveau trajet », noms de zone à l'atterrissage), rapport « Maître de vol » de `Tools/diagnostic/report.ps1`.
 
 ## [0.7.1] - 2026-12-03
 

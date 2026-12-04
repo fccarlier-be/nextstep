@@ -113,6 +113,43 @@ describe("Addon de diagnostic", function()
         expect_eq(#game.errors, 0, "aucune erreur remontée au jeu")
     end)
 
+    it("relève la carte des vols, le vol pris et l'atterrissage", function()
+        local game = wow.boot({ locale = "frFR" })
+        local onTaxi = false
+        _G.GetTime, _G.date = os.clock, os.date
+        _G.TakeTaxiNode = function() end
+        _G.UnitOnTaxi = function() return onTaxi end
+        _G.GetTaxiMapID = function() return 1415 end
+        _G.TaxiNodeName = function() return "Hurlevent, Elwynn" end
+        _G.C_TaxiMap = { GetAllTaxiNodes = function()
+            return { { nodeID = 2, slotIndex = 3, state = 1, name = "Hurlevent, Elwynn" } }
+        end }
+        loadDiagnostic(game)
+        game:fire("TAXIMAP_OPENED")
+        game:fire("UI_INFO_MESSAGE", 57, "Nouveau trajet de vol découvert !")
+        TakeTaxiNode(3)
+        onTaxi = true
+        game:fire("PLAYER_CONTROL_GAINED")
+        onTaxi = false
+        game:fire("PLAYER_CONTROL_GAINED")
+        local report = NextStepDiagDB.reports.taxi
+        expect(report, "vols enregistrés")
+        local text = ""
+        for _, sec in ipairs(report.sections) do
+            text = text .. sec.name .. "\n"
+            for _, r in ipairs(sec.results) do
+                text = text .. r.id .. " = " .. tostring(r.value) .. "\n"
+            end
+        end
+        expect(text:find("emplacement 3, état 1, Hurlevent, Elwynn", 1, true), text)
+        expect(text:find("Nouveau trajet", 1, true), text)
+        expect(text:find("TaxiNodeName = Hurlevent", 1, true), text)
+        expect_eq(#report.sections, 4, "carte, message, vol, un seul atterrissage")
+        expect_eq(#game.errors, 0, "aucune erreur remontée au jeu")
+        _G.TakeTaxiNode, _G.UnitOnTaxi, _G.GetTaxiMapID, _G.TaxiNodeName, _G.C_TaxiMap = nil, nil, nil, nil, nil
+        _G.GetTime, _G.date = nil, nil
+    end)
+
     it("convertit les sauvegardes en rapport Markdown", function()
         local game = wow.boot({ locale = "frFR" })
         loadDiagnostic(game)

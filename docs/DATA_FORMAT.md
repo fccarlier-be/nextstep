@@ -142,7 +142,7 @@ Une ligne par objectif ; `t` donne le type.
 | `train` | 358 | rang de métier atteint (`profLine`, `rankMax`) ; maître de classe ou PNJ : validation manuelle |
 | `buy` | 328 | objets dans les sacs |
 | `note` | 285 | jamais bloquant |
-| `fly` | 235 | joueur dans la région d'arrivée (`area`) |
+| `fly` | 235 | vol pris vers le point `node`, ou joueur dans la région d'arrivée (`area`) |
 | `complete` | 234 | quête terminée ou rendue |
 | `skill` | 173 | rang de compétence atteint (`skillLine`, `level`) |
 | `rep` | 162 | réputation atteinte (`standing`) |

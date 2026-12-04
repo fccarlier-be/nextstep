@@ -13,7 +13,9 @@
 -- Captures automatiques : la liste d'un maître à son ouverture, les derniers
 -- butins (monstres, boss, récoltes) avec leur source et le dernier sort lancé, et
 -- en donjon le début et la fin de chaque combat de boss, avec les positions, et
--- chaque changement de sous-zone.
+-- chaque changement de sous-zone. Chez un maître de vol : la carte des vols à son
+-- ouverture (points, états), le vol choisi (TakeTaxiNode), les messages du client
+-- (nouveau trajet appris) et les noms de zone à l'atterrissage.
 --
 -- Le rapport est écrit dans NextStepDiagDB (sauvegardé au /reload ou à la
 -- déconnexion), puis converti par Tools/diagnostic/report.ps1.
@@ -1285,6 +1287,91 @@ local function runMedia()
 end
 
 ---------------------------------------------------------------------------
+-- Captures chez le maître de vol (automatiques)
+---------------------------------------------------------------------------
+
+local MAX_TAXI_SECTIONS = 8
+local taxiOpenedAt, flying -- dernière ouverture de la carte des vols ; vol pris
+
+-- Ajoute une section au rapport des vols, en gardant les plus récentes.
+local function taxiSection(name)
+    NextStepDiagDB = NextStepDiagDB or {}
+    NextStepDiagDB.reports = NextStepDiagDB.reports or {}
+    local r = NextStepDiagDB.reports.taxi
+    if not r then
+        r = newReport("taxi")
+        NextStepDiagDB.reports.taxi = r
+    end
+    report = r
+    current = { name = ("%s (%s)"):format(name, date("%H:%M:%S")), results = {} }
+    r.sections[#r.sections + 1] = current
+    while #r.sections > MAX_TAXI_SECTIONS do
+        table.remove(r.sections, 1)
+    end
+end
+
+local function zoneProbes()
+    probe("Zone, sous-zone, minicarte", function()
+        return ("%s / %s / %s"):format(describe(GetZoneText()), describe(GetSubZoneText()),
+            describe(GetMinimapZoneText()))
+    end)
+    probe("Carte du joueur (C_Map.GetBestMapForUnit)", function()
+        return C_Map.GetBestMapForUnit("player")
+    end)
+end
+
+local function captureTaxiMap()
+    taxiOpenedAt = GetTime()
+    taxiSection("Carte des vols : " .. describe(UnitName("npc")))
+    info("GUID du maître de vol", UnitGUID("npc"))
+    probe("GetTaxiMapID", function() return GetTaxiMapID() end)
+    zoneProbes()
+    probe("NumTaxiNodes", function() return NumTaxiNodes() end)
+    probe("Enum.FlightPathState", function()
+        local e = Enum.FlightPathState
+        return ("Current=%s Reachable=%s Unreachable=%s"):format(describe(e.Current), describe(e.Reachable),
+            describe(e.Unreachable))
+    end)
+    local map = GetTaxiMapID and GetTaxiMapID() or C_Map.GetBestMapForUnit("player")
+    local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, map)
+    add("C_TaxiMap.GetAllTaxiNodes(" .. describe(map) .. ")", ok and nodes and "ok" or "warn",
+        ok and nodes and #nodes or nil, not ok and describe(nodes) or nil)
+    for i, node in ipairs(ok and nodes or {}) do
+        if i > 40 then
+            break
+        end
+        info("Point " .. describe(node.nodeID), ("emplacement %s, état %s, %s"):format(describe(node.slotIndex),
+            describe(node.state), describe(node.name)))
+    end
+end
+
+local function captureTakeTaxi(slot)
+    flying = true
+    taxiSection("Vol pris")
+    info("Emplacement (TakeTaxiNode)", slot)
+    probe("TaxiNodeName", function() return TaxiNodeName(slot) end)
+    probe("UnitOnTaxi", function() return tostring(UnitOnTaxi("player")) end)
+end
+
+local function captureInfoMessage(messageType, message)
+    if not (taxiOpenedAt and GetTime() - taxiOpenedAt < 10) then
+        return
+    end
+    taxiSection("Message du client")
+    info("UI_INFO_MESSAGE " .. describe(messageType), message)
+    info("ERR_NEWTAXIPATH", ERR_NEWTAXIPATH)
+end
+
+local function captureLanding()
+    if not flying or UnitOnTaxi("player") then
+        return
+    end
+    flying = false
+    taxiSection("Atterrissage")
+    zoneProbes()
+end
+
+---------------------------------------------------------------------------
 -- Événements et commande
 ---------------------------------------------------------------------------
 
@@ -1299,8 +1386,25 @@ events:RegisterEvent("ENCOUNTER_END")
 events:RegisterEvent("ZONE_CHANGED")
 events:RegisterEvent("ZONE_CHANGED_INDOORS")
 events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+events:RegisterEvent("TAXIMAP_OPENED")
+events:RegisterEvent("UI_INFO_MESSAGE")
+events:RegisterEvent("PLAYER_CONTROL_GAINED")
+if hooksecurefunc and TakeTaxiNode then
+    hooksecurefunc("TakeTaxiNode", function(slot)
+        pcall(captureTakeTaxi, slot)
+    end)
+end
 events:SetScript("OnEvent", function(_, event, name, ...)
-    if event == "TRAINER_SHOW" then
+    if event == "TAXIMAP_OPENED" then
+        pcall(captureTaxiMap)
+        return
+    elseif event == "UI_INFO_MESSAGE" then
+        pcall(captureInfoMessage, name, ...)
+        return
+    elseif event == "PLAYER_CONTROL_GAINED" then
+        pcall(captureLanding)
+        return
+    elseif event == "TRAINER_SHOW" then
         pcall(captureTrainer)
         return
     elseif event == "LOOT_OPENED" then
