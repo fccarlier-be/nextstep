@@ -343,6 +343,10 @@ local function install(game, options)
         return player.facing
     end
     _G.hooksecurefunc = function(target, name, hook)
+        -- Forme globale : hooksecurefunc("Fonction", crochet).
+        if type(target) == "string" then
+            target, name, hook = _G, target, name
+        end
         local original = target[name]
         target[name] = function(...)
             original(...)

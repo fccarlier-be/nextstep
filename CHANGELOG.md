@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+### Corrigé
+- **Maître de vol** : le guide constate maintenant le vol pris vers le point de vol prévu dès qu'on le choisit sur la carte des vols, sans attendre l'arrivée. L'arrivée n'était reconnue qu'au nom de la région, absent des guides pour Hurlevent, si bien que les étapes « Prendre le vol pour Hurlevent » restaient ouvertes. Un point de vol appris (avec identifiant) est aussi constaté dès l'ouverture de la carte des vols, au lieu d'attendre le prochain événement du jeu.
+- **Diagnostic** (`/nsdiag`) : relevé automatique chez le maître de vol (carte des vols, états des points, vol choisi, message « nouveau trajet », noms de zone à l'atterrissage), rapport « Maître de vol » de `Tools/diagnostic/report.ps1`.
+
 ## [0.7.1] - 2026-12-03
 
 ### Ajouté

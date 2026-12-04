@@ -281,6 +281,48 @@ describe("Guide en jeu", function()
         expect_eq(#game.errors, 0)
     end)
 
+    it("constate le point de vol appris et le vol pris chez le maître de vol", function()
+        local game, Guide = boot({ level = 57 })
+        game.ns.DB.AddGuide(function() return {
+            id = "test/taxi", title = "Taxi", category = "Test", minLevel = 1, maxLevel = 60,
+            steps = {
+                { title = "Thelsamar", goals = { { t = "getfp", node = 8, npc = 1572 } } },
+                -- Hurlevent : pas de région d'arrivée dans les données (Polestar).
+                { title = "Vol", goals = {
+                    { t = "goto", map = MAP, x = 50, y = 40, f = "e", r = 10 },
+                    { t = "fly", node = 2, location = "Stormwind" },
+                } },
+                { title = "Dialogue", goals = { { t = "talk", npc = 100 } } },
+            },
+        } end)
+        local nodes = {
+            { nodeID = 8, slotIndex = 1, name = "Thelsamar, Loch Modan", state = 0 },
+            { nodeID = 6, slotIndex = 2, name = "Forgefer, Dun Morogh", state = 1 },
+            { nodeID = 2, slotIndex = 3, name = "Hurlevent, Elwynn", state = 1 },
+        }
+        local saved = { _G.Enum, _G.C_TaxiMap, _G.GetTaxiMapID, _G.GetZoneText }
+        _G.Enum = { FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 } }
+        _G.C_TaxiMap = { GetAllTaxiNodes = function() return nodes end }
+        _G.GetTaxiMapID = function() return 1415 end
+        _G.GetZoneText = function() return "Loch Modan" end
+        game:fire("QUEST_LOG_UPDATE")
+        Guide:Start("test/taxi")
+        expect_eq(Guide.result.current, 1)
+
+        game:setUnit("npc", { guid = npcGUID(1572) })
+        game:fire("TAXIMAP_OPENED")
+        expect_eq(Guide.char.taxi[8], true, "point de vol retenu")
+        expect_eq(Guide.result.current, 2, "point de vol appris constaté sans attendre")
+
+        -- Vol vers Forgefer : pas celui du guide.
+        Guide:OnTakeTaxi(2)
+        expect_eq(Guide.result.current, 2, "un autre vol ne valide rien")
+        Guide:OnTakeTaxi(3)
+        expect_eq(Guide.result.current, 3, "vol pour Hurlevent pris : étape suivante")
+        expect_eq(#game.errors, 0)
+        _G.Enum, _G.C_TaxiMap, _G.GetTaxiMapID, _G.GetZoneText = saved[1], saved[2], saved[3], saved[4]
+    end)
+
     it("met de côté une quête que le PNJ ne propose pas", function()
         local game, Guide = boot({ level = 26 })
         game.ns.DB.AddGuide(function() return {
