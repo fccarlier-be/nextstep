@@ -6,6 +6,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+### Ajouté
+- **Guide sur mesure « Ilhron : de l'or au niveau 60, en solo »** (Montée de niveau › Sur mesure, chasseur de l'Alliance) : les quêtes faciles qui restent à Silithus, à Un'Goro, au Berceau-de-l'Hiver et dans les Maleterres, pour la monture rapide. Faisables seul, sans butin incertain, sans les quêtes déjà rendues, et sans celles qui rapportent moins de 1 po 50 pa. L'or de chaque quête est **estimé** : l'argent de la récompense n'est connu que pour une partie des quêtes, et l'expérience, versée en argent au niveau 60, est convertie à un taux supposé (6 pc par point) à vérifier en jeu. Le rapport `docs/reports/guide-ilhron-60-or.md` donne le détail. L'outil `Tools/custom/compose.lua` gagne pour cela les options `gold` et `skipDone`. Il faut relancer le jeu (un nouveau fichier de données, `/reload` ne suffit pas).
+
 ## [0.7.2] - 2026-12-05
 
 ### Corrigé

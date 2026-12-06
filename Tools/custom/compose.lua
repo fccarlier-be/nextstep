@@ -276,6 +276,62 @@ if recipe.solo then
     end
 end
 
+-- Quêtes déjà rendues d'après les étapes faites des guides suivis (outcomes "done" des
+-- SavedVariables), retirées quand la recette le demande (recipe.skipDone). Un guide
+-- terminé ne compte pas ici : ses quêtes sautées passeraient pour rendues. En jeu, le
+-- guide passe de lui-même les quêtes rendues que ces données ignorent.
+local doneQuests = {}
+if recipe.skipDone and SAVED then
+    local f = assert(io.open(SAVED, "rb"))
+    local text = f:read("*a")
+    f:close()
+    for key, status in text:gmatch('%["([^"]*turnin[^"]*)"%] = "(%a+)"') do
+        if status == "done" then
+            for q in key:gmatch("turnin:(%d+):") do
+                doneQuests[tonumber(q)] = true
+            end
+        end
+    end
+end
+
+-- Expérience d'une quête pour un personnage de ce niveau : réduite quand la quête est
+-- plus de 5 niveaux en dessous (comme en jeu).
+local REDUCED = { [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 }
+
+local function questXP(q, level)
+    local info = quests[q]
+    local xp = info and info.xp or 0
+    local diff = level - (info and info.level or level)
+    if diff <= 5 then
+        return xp
+    end
+    return math.floor(xp * (REDUCED[diff] or 0.1) / 5 + 0.5) * 5
+end
+
+-- Or d'une quête au niveau maximum (recipe.gold) : l'argent de la récompense quand
+-- forever-db le donne (money_copper, connu pour une partie des quêtes seulement), plus
+-- l'expérience convertie en argent au taux de la recette (copperPerXP, estimé).
+-- Renvoie l'argent connu et l'estimation tirée de l'expérience, en pièces de cuivre.
+local GOLD = recipe.gold
+local function questGold(q)
+    local info = quests[q] or {}
+    return info.money_copper or 0, math.floor(questXP(q, GOLD.level or 60) * GOLD.copperPerXP)
+end
+
+-- Quêtes qui suivent une quête (prérequis non facultatif), pour garder une quête qui
+-- rapporte peu quand elle ouvre une suite qui rapporte bien.
+local followers = {}
+for q, list in pairs(prereqs) do
+    for _, pre in ipairs(list) do
+        if not pre.breadcrumb then
+            followers[pre.pre] = followers[pre.pre] or {}
+            table.insert(followers[pre.pre], q)
+        end
+    end
+end
+-- Quêtes présentes dans les tranches de la recette (remplie à la lecture des tranches).
+local routeQuests = {}
+
 ---------------------------------------------------------------------------
 -- Quêtes à butin incertain
 ---------------------------------------------------------------------------
@@ -335,8 +391,54 @@ end
 
 local GROUP_KINDS = { e = "élite", g = "de groupe", d = "de donjon", r = "de raid" }
 
+local function money(copper)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    if g > 0 then
+        return ("%d po %02d pa"):format(g, s)
+    elseif s > 0 then
+        return ("%d pa %02d pc"):format(s, c)
+    end
+    return ("%d pc"):format(c)
+end
+
+local baseReasons
+
+-- Une quête vaut le trajet si elle rapporte au moins recipe.gold.minPerQuest, ou si une
+-- quête qui la suit sur ce trajet, gardée par ailleurs, le vaut.
+local function worth(q, seen)
+    local known, fromXP = questGold(q)
+    if known + fromXP >= GOLD.minPerQuest then
+        return true
+    end
+    seen = seen or {}
+    if seen[q] then
+        return false
+    end
+    seen[q] = true
+    for _, d in ipairs(followers[q] or {}) do
+        if routeQuests[d] and not doneQuests[d] and not baseReasons(d) and worth(d, seen) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Raisons propres à la quête (sans ses prérequis), ou nil.
 local function ownReasons(q)
+    local reasons = baseReasons(q)
+    if reasons or (recipe.allow and recipe.allow[q]) then
+        return reasons
+    end
+    if doneQuests[q] then
+        return { "déjà rendue (étape faite dans un guide)" }
+    end
+    if GOLD and not worth(q) then
+        local known, fromXP = questGold(q)
+        return { ("rapporte peu : environ %s, sans suite qui rapporte plus"):format(money(known + fromXP)) }
+    end
+end
+
+function baseReasons(q)
     if recipe.allow and recipe.allow[q] then
         return nil
     end
@@ -392,7 +494,10 @@ local function excludedReasons(q, seen)
     if not reasons then
         local any, anyOk = {}, false
         for _, pre in ipairs(prereqs[q] or {}) do
-            if not pre.breadcrumb then
+            -- Un prérequis déjà rendu est acquis, même retiré du guide.
+            if doneQuests[pre.pre] and pre.mode == "any" then
+                anyOk = true
+            elseif not pre.breadcrumb and not doneQuests[pre.pre] then
                 local bad = excludedReasons(pre.pre, seen)
                 if pre.mode == "all" and bad then
                     reasons = { ("suite de %d, exclue"):format(pre.pre) }
@@ -527,6 +632,13 @@ for index, section in ipairs(recipe.sections) do
     end
     sectionInfo.steps = steps
     report.sections[index] = sectionInfo
+    for _, step in ipairs(steps) do
+        for _, goal in ipairs(step.goals or {}) do
+            if goal.quest then
+                routeQuests[goal.quest] = true
+            end
+        end
+    end
 end
 
 -- Première passe : quêtes exclues, objets à retirer.
@@ -987,18 +1099,6 @@ if SAVED then
 end
 
 local XP_TO_LEVEL = { [56] = 187900, [57] = 195000, [58] = 202300, [59] = 209800 }
-local REDUCED = { [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 }
-
-local function questXP(q, level)
-    local info = quests[q]
-    local xp = info and info.xp or 0
-    local diff = level - (info and info.level or level)
-    if diff <= 5 then
-        return xp
-    end
-    return math.floor(xp * (REDUCED[diff] or 0.1) / 5 + 0.5) * 5
-end
-
 -- Expérience d'un monstre (formule du Classic), pour les monstres à tuer des objectifs.
 local function mobXP(level, mobLevel)
     local base = level * 5 + 45
@@ -1039,6 +1139,26 @@ for s, step in ipairs(composed.steps) do
     end
 end
 
+-- Bilan d'or (recipe.gold) : quêtes rendues dans ce guide et pas encore rendues d'après
+-- les SavedVariables.
+local goldKnown, goldFromXP, goldQuests, moneyUnknown = 0, 0, 0, 0
+if GOLD then
+    local seen = {}
+    for s, step in ipairs(composed.steps) do
+        for _, goal in ipairs(step.goals) do
+            local q = goal.quest
+            if goal.t == "turnin" and q and not done[q] and not seen[q] and followed[q] and not extraSteps[s] then
+                seen[q] = true
+                local known, fromXP = questGold(q)
+                goldKnown, goldFromXP, goldQuests = goldKnown + known, goldFromXP + fromXP, goldQuests + 1
+                if not (quests[q] and quests[q].money_copper) then
+                    moneyUnknown = moneyUnknown + 1
+                end
+            end
+        end
+    end
+end
+
 local r = {}
 local function line(text)
     r[#r + 1] = text or ""
@@ -1059,26 +1179,44 @@ end
 line()
 line(("Guide composé : %d étapes."):format(#composed.steps))
 line()
-line("## Bilan d'expérience")
-line()
-line("Quêtes déjà rendues : " .. savedNote .. ".")
-line()
-line(("- Expérience des quêtes rendues dans ce guide (réduite selon l'écart de niveau, comme en jeu) : **%d**")
-    :format(questTotal))
-line(("- Expérience des monstres que les objectifs demandent de tuer (formule du Classic, sans les autres "
-    .. "monstres) : **%d**"):format(killTotal))
-local need = 0
-for l = recipe.minLevel, 59 do
-    need = need + XP_TO_LEVEL[l]
+if GOLD then
+    line("## Bilan d'or (estimation)")
+    line()
+    line("Quêtes déjà rendues : " .. savedNote .. ".")
+    line()
+    line(("- Quêtes rendues dans ce guide et pas encore rendues : **%d**"):format(goldQuests))
+    line(("- Argent des récompenses, quand forever-db le donne : **%s** (%d de ces quêtes sans montant connu, "
+        .. "comptées pour 0)"):format(money(goldKnown), moneyUnknown))
+    line(("- Expérience convertie en argent au niveau %d, au taux supposé de %s pc par point : **%s**")
+        :format(GOLD.level or 60, GOLD.copperPerXP, money(goldFromXP)))
+    line(("- Total estimé : **%s**"):format(money(goldKnown + goldFromXP)))
+    line()
+    line("Le taux de conversion n'est pas vérifié sur le serveur : comparer l'or reçu en jeu pour deux ou trois "
+        .. "quêtes et corriger `gold.copperPerXP` dans la recette. Ne sont pas comptés : les objets donnés en "
+        .. "récompense (prix de vente inconnu), le butin et l'argent des monstres tués en chemin.")
+    line()
+else
+    line("## Bilan d'expérience")
+    line()
+    line("Quêtes déjà rendues : " .. savedNote .. ".")
+    line()
+    line(("- Expérience des quêtes rendues dans ce guide (réduite selon l'écart de niveau, comme en jeu) : **%d**")
+        :format(questTotal))
+    line(("- Expérience des monstres que les objectifs demandent de tuer (formule du Classic, sans les autres "
+        .. "monstres) : **%d**"):format(killTotal))
+    local need = 0
+    for l = recipe.minLevel, 59 do
+        need = need + XP_TO_LEVEL[l]
+    end
+    line(("- Total : **%d**, pour **%d** du début du niveau %d au niveau 60")
+        :format(questTotal + killTotal, need, recipe.minLevel))
+    line(("- Niveau atteint à la fin, en partant du début du niveau %d : **%d**%s"):format(recipe.minLevel, level,
+        level < 60 and (" et %d %% du niveau suivant"):format(math.floor(xp / XP_TO_LEVEL[level] * 100)) or ""))
+    line()
+    line("Les monstres tués en chemin, les objets à ramasser et les rendus d'autres guides ne sont pas comptés : "
+        .. "ils ajoutent de l'expérience.")
+    line()
 end
-line(("- Total : **%d**, pour **%d** du début du niveau %d au niveau 60")
-    :format(questTotal + killTotal, need, recipe.minLevel))
-line(("- Niveau atteint à la fin, en partant du début du niveau %d : **%d**%s"):format(recipe.minLevel, level,
-    level < 60 and (" et %d %% du niveau suivant"):format(math.floor(xp / XP_TO_LEVEL[level] * 100)) or ""))
-line()
-line("Les monstres tués en chemin, les objets à ramasser et les rendus d'autres guides ne sont pas comptés : "
-    .. "ils ajoutent de l'expérience.")
-line()
 local unknownXP, unknownCount = 0, 0
 for q, reasons in pairs(report.dropped) do
     local unknown = false
@@ -1113,8 +1251,13 @@ end
 line()
 line("## Quêtes gardées")
 line()
-line("| Quête | Titre | Niveau | Expérience | Déjà rendue |")
-line("|---|---|---|---|---|")
+if GOLD then
+    line("| Quête | Titre | Niveau | Argent connu | Estimé (expérience) | Déjà rendue |")
+    line("|---|---|---|---|---|---|")
+else
+    line("| Quête | Titre | Niveau | Expérience | Déjà rendue |")
+    line("|---|---|---|---|---|")
+end
 local keptList = {}
 for q in pairs(turnedIn) do
     if accepted[q] or inLogOnly[q] then
@@ -1124,13 +1267,24 @@ end
 table.sort(keptList)
 for _, q in ipairs(keptList) do
     local info = quests[q] or {}
-    line(("| %d | %s | %s | %s | %s |"):format(q, info.title or "?", info.level or "?", info.xp or "?",
-        done[q] and "oui" or (inLogOnly[q] and "si dans le journal" or "")))
+    local already = done[q] and "oui" or (inLogOnly[q] and "si dans le journal" or "")
+    if GOLD then
+        local known, fromXP = questGold(q)
+        line(("| %d | %s | %s | %s | %s | %s |"):format(q, info.title or "?", info.level or "?",
+            info.money_copper and money(known) or "?", money(fromXP), already))
+    else
+        line(("| %d | %s | %s | %s | %s |"):format(q, info.title or "?", info.level or "?", info.xp or "?", already))
+    end
 end
 line()
 local f3 = assert(io.open(recipe.report, "wb"))
 f3:write(table.concat(r, "\n"))
 f3:close()
 
-print(("%d étapes, %d quêtes gardées, %d retirées ; xp quêtes %d + monstres %d ; niveau final %d"):format(
-    #composed.steps, #keptList, #droppedList, questTotal, killTotal, level))
+if GOLD then
+    print(("%d étapes, %d quêtes gardées, %d retirées ; or estimé %s (récompenses %s + expérience %s)"):format(
+        #composed.steps, #keptList, #droppedList, money(goldKnown + goldFromXP), money(goldKnown), money(goldFromXP)))
+else
+    print(("%d étapes, %d quêtes gardées, %d retirées ; xp quêtes %d + monstres %d ; niveau final %d"):format(
+        #composed.steps, #keptList, #droppedList, questTotal, killTotal, level))
+end

@@ -10,4 +10,5 @@
 Data\Guides.lua
 Data\Custom.lua
 Data\Custom\ilhron-57-60.lua
+Data\Custom\ilhron-60-or.lua
 Data.lua

@@ -437,6 +437,33 @@ describe("Guides sur mesure (Data/Custom.lua)", function()
         end
     end)
 
+    it("garde dans le guide d'or d'Ilhron des quêtes faciles qui rapportent", function()
+        local DB = wow.boot({ locale = "frFR", faction = "Alliance" }).ns.DB
+        local guide = DB:GetGuide("custom/alliance/ilhron-60-or")
+        expect(guide, "guide d'or chargé")
+        expect_eq(guide.minLevel, 60)
+        expect_eq(DB:Translate(guide.title, guide), "Ilhron : de l'or au niveau 60, en solo")
+        local found = questsOf(guide)
+        -- Butin incertain (venins et glandes de Silithus, fourrure de yéti, étoffe runique),
+        -- quête de groupe (Héros déchu), rapporte peu (To Winterspring!, The Stone Circle).
+        for _, quest in ipairs({ 8277, 8278, 3783, 977, 6031, 2681, 5249, 3444 }) do
+            expect(not found[quest], "quête " .. quest .. " retirée")
+        end
+        -- Silithus, Un'Goro, Berceau-de-l'Hiver, Maleterres.
+        for _, quest in ipairs({ 8287, 4501, 5082, 6004 }) do
+            expect(found[quest], "quête " .. quest .. " gardée")
+        end
+        for _, step in ipairs(guide.steps) do
+            for _, goal in ipairs(step.goals) do
+                -- Ni palier de niveau, ni pierre de foyer liée en chemin.
+                expect(goal.t ~= "level" and goal.t ~= "sethome", "objectif " .. goal.t)
+                local group = goal.group
+                expect(not group or (group.kind == "elite" and group.near),
+                    "pas d'élite à tuer : " .. tostring(goal.npc or goal.quest))
+            end
+        end
+    end)
+
     it("préfère la traduction propre au guide à celle des guides d'origine", function()
         local DB = wow.boot({ locale = "frFR" }).ns.DB
         DB:AddTexts("frFR", "source", function() return { Hello = "Bonjour", Bye = "Au revoir" } end)
