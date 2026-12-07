@@ -72,9 +72,9 @@ NextStep regroupe dans un seul addon tout ce qu'il faut pour monter un personnag
 
 Il faut **Auctionator**, et un scan de l'hôtel des ventes avec lui (le prix habituel de chaque objet vient de son historique). À l'ouverture de l'hôtel des ventes, la fenêtre **Rachats à l'hôtel des ventes** s'affiche à droite.
 
-1. Cliquez sur **Analyser** : NextStep prend les objets dont le dernier prix est tombé bien en dessous du prix habituel, puis vérifie les annonces de chacun (une vingtaine de recherches, quelques secondes chacune).
-2. La liste montre les meilleures occasions : unités sous le **prix cible**, coût du rachat, **prix de revente conseillé**, nombre de vendeurs, **liquidité** et **bénéfice** (après la commission de 5 % et le dépôt de 24 h). En vert : vous pouvez vous le payer ; en orange : pas assez d'argent.
-3. Survolez une ligne : chaque vendeur et ses lots, le dépôt, le détail de la liquidité, et si le rachat est total ou partiel avec l'argent que vous avez sur vous.
+1. Cliquez sur **Analyser** : NextStep prend les objets dont le dernier prix est tombé bien en dessous du prix habituel, puis vérifie les annonces de chacun (une quarantaine de recherches, quelques secondes chacune). Sous le bouton, le bilan dit combien d'objets n'avaient plus rien sous le prix cible (souvent déjà rachetés depuis le dernier scan d'Auctionator), plus aucune annonce, ou n'ont pas répondu ; `/ns hv` en donne le détail dans le chat.
+2. La liste montre les meilleures occasions : unités sous le **prix cible**, coût du rachat, **prix de revente conseillé**, nombre d'annonces, **liquidité** et **bénéfice** (après la commission de 5 % et le dépôt de 24 h). En vert : vous pouvez vous le payer ; en orange : pas assez d'argent.
+3. Survolez une ligne : chaque annonce sous le prix cible (l'hôtel des ventes de Forever ne donne pas le nom des vendeurs : de gros lots au même prix signalent un vendeur de masse), le dépôt, le détail de la liquidité, et si le rachat est total ou partiel avec l'argent que vous avez sur vous.
 4. Cliquez sur une ligne : l'objet s'ouvre dans l'hôtel des ventes et le chat rappelle combien en acheter et à quel prix au plus. **C'est vous qui achetez** : NextStep n'achète jamais rien. Vérifiez les prix avant de valider.
 
 Options : prix habituel minimum (50 pa), baisse minimale (35 %), marge minimale par unité (15 %), or à toujours garder sur vous.
@@ -99,6 +99,7 @@ Options : prix habituel minimum (50 pa), baisse minimale (35 %), marge minimale 
 | `/ns clock`, `/ns timer <minutes> [nom]`, `/ns alarm <hh:mm> [nom]` | Horloge, minuteur, alarme |
 | `/ns radar` | Radar de récolte |
 | `/ns keep <objet>` | Objet gris à ne jamais vendre |
+| `/ns hv` | Détail de la dernière analyse des rachats à l'hôtel des ventes |
 | `/ns options`, `/ns modules`, `/ns enable <module>`, `/ns disable <module>` | Options et modules |
 | `/ns debug` | Informations pour signaler un problème |
 

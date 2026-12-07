@@ -845,8 +845,6 @@ L["Next listing kept: %s"] = "Annonce suivante, laissée : %s"
 L["Sellers (%d):"] = "Vendeurs (%d) :"
 L["... and %d more"] = "... et %d autres"
 L["%d u. for %s"] = "%d u. pour %s"
-L["Sellers unknown: the auction house did not name them."] =
-    "Vendeurs inconnus : l'hôtel des ventes ne les a pas nommés."
 L["Click: open the item in the auction house (you buy it yourself)."] =
     "Clic : ouvrir l'objet dans l'hôtel des ventes (vous l'achetez vous-même)."
 L["Checking %d of %d..."] = "Vérification %d sur %d..."
@@ -865,5 +863,21 @@ L["Prices from Auctionator's history. The addon never buys: check each listing b
 L["Your money: %s (%s usable)"] = "Votre argent : %s (%s utilisables)"
 L["Your money: %s"] = "Votre argent : %s"
 L["%d sellers"] = "%d vendeurs"
-L["sellers unknown"] = "vendeurs inconnus"
 L["liquidity %s"] = "liquidité %s"
+L["%d listings"] = "%d annonces"
+L["%d u."] = "%d u."
+L["Listings under the target (%d), sellers not given by the auction house:"] =
+    "Annonces sous le prix cible (%d), vendeurs non donnés par l'hôtel des ventes :"
+L["%d items checked: %d with nothing under the target, %d without listings, "
+    .. "%d without answer (/ns hv)."] =
+    "%d objets vérifiés : %d sans rien sous le prix cible, %d sans annonce, %d sans réponse (/ns hv)."
+L["opportunity"] = "occasion"
+L["nothing under the target"] = "rien sous le prix cible"
+L["no listing"] = "aucune annonce"
+L["no answer"] = "pas de réponse"
+L["No analysis yet: click Analyze at the auction house."] =
+    "Pas encore d'analyse : cliquez sur Analyser à l'hôtel des ventes."
+L["Last analysis (%d items):"] = "Dernière analyse (%d objets) :"
+L["%s: usual %s, Auctionator %s, now %s - %s"] = "%s : habituel %s, Auctionator %s, actuel %s - %s"
+L["Auction house flips: details of the last analysis"] =
+    "Rachats à l'hôtel des ventes : détail de la dernière analyse"
