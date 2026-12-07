@@ -136,6 +136,9 @@ end
 -- Texte d'état sous le bouton Analyser.
 function Flip:StatusText()
     if self.scan then
+        if self.scan.paused then
+            return L["Paused while the auction house shows an item: go back to the list to continue."]
+        end
         return L["Checking %d of %d..."]:format(self.scan.index, self.scan.total)
     end
     if self.failure == "auctionator" then

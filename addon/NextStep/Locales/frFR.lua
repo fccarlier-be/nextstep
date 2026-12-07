@@ -881,3 +881,5 @@ L["Last analysis (%d items):"] = "Dernière analyse (%d objets) :"
 L["%s: usual %s, Auctionator %s, now %s - %s"] = "%s : habituel %s, Auctionator %s, actuel %s - %s"
 L["Auction house flips: details of the last analysis"] =
     "Rachats à l'hôtel des ventes : détail de la dernière analyse"
+L["Paused while the auction house shows an item: go back to the list to continue."] =
+    "En pause tant que l'hôtel des ventes affiche un objet : revenez à la liste pour continuer."
