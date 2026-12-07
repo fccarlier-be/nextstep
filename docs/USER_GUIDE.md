@@ -61,11 +61,25 @@ NextStep regroupe dans un seul addon tout ce qu'il faut pour monter un personnag
 | **Carte des donjons** | En donjon, la carte du monde (M) s'ouvre sur la carte du donjon : boss (grisés une fois tués), boss rares, PNJ de quêtes, entrée et passages d'un étage à l'autre. Les membres du groupe n'y apparaissent pas : en donjon, le jeu ne donne leur position à aucun addon. Clic sur un boss : le donjon dans le journal. Bouton en haut à droite pour revenir à la carte du monde. Les cartes des donjons de Forever viennent de DungeonJournal, qui doit être installé (sa propre carte sur la carte du monde est à couper). |
 | **Valeurs de vie** | Vie et ressources en chiffres sur les cadres d'unité, vie sous les barres de nom. |
 | **Sacs et banque** | Améliorations et camelote marquées dans les sacs, places libres ; sacs et banque de tous tes personnages dans les infobulles et consultables de partout (`/ns bank`). |
+| **Rachats à l'hôtel des ventes** | À l'hôtel des ventes, une fenêtre repère les objets habituellement chers dont le prix vient d'être cassé, et dit combien coûte le rachat et ce qu'il rapporte (voir plus bas). |
 | **Camelote** | Les objets gris sont vendus à l'ouverture d'un marchand (Maj pour ne rien vendre ; `/ns keep <objet>` pour une exception). |
 | **Objets de quête** | Marqués dans les sacs, avec la quête dans leur infobulle. |
 | **Annonces au groupe** | En groupe, « NextStep : [Quête] est prête à rendre » dans le chat du groupe dès que vous terminez les objectifs d'une quête, et « NextStep : [Quête] - Guerrier tué : 8/8 » à chaque objectif terminé (désactivable dans les options). |
 | **Fenêtres déplaçables** | Les fenêtres de Blizzard se déplacent en les faisant glisser ; Alt + clic droit les remet en place. |
 | **Horloge** | Clic droit sur l'horloge de la minimap (ou `/ns clock`) : alarmes, minuteurs, chronomètre. |
+
+## Hôtel des ventes : rachats
+
+Il faut **Auctionator**, et un scan de l'hôtel des ventes avec lui (le prix habituel de chaque objet vient de son historique). À l'ouverture de l'hôtel des ventes, la fenêtre **Rachats à l'hôtel des ventes** s'affiche à droite.
+
+1. Cliquez sur **Analyser** : NextStep prend les objets dont le dernier prix est tombé bien en dessous du prix habituel, puis vérifie les annonces de chacun (une vingtaine de recherches, quelques secondes chacune).
+2. La liste montre les meilleures occasions : unités sous le **prix cible**, coût du rachat, **prix de revente conseillé**, nombre de vendeurs, **liquidité** et **bénéfice** (après la commission de 5 % et le dépôt de 24 h). En vert : vous pouvez vous le payer ; en orange : pas assez d'argent.
+3. Survolez une ligne : chaque vendeur et ses lots, le dépôt, le détail de la liquidité, et si le rachat est total ou partiel avec l'argent que vous avez sur vous.
+4. Cliquez sur une ligne : l'objet s'ouvre dans l'hôtel des ventes et le chat rappelle combien en acheter et à quel prix au plus. **C'est vous qui achetez** : NextStep n'achète jamais rien. Vérifiez les prix avant de valider.
+
+Options : prix habituel minimum (50 pa), baisse minimale (35 %), marge minimale par unité (15 %), or à toujours garder sur vous.
+
+À savoir : la liquidité est une estimation (présence de l'objet en vente et volume habituel ; Auctionator ne relève pas les ventes). Un autre vendeur peut casser le prix après votre rachat, et sur un serveur peu peuplé la revente peut prendre du temps.
 
 ## Commandes
 

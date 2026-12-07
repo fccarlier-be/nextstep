@@ -26,6 +26,9 @@ files["addon/**"] = {
     read_globals = {
         -- API du jeu utilisée (à compléter au fil des modules)
         "AbbreviateNumbers",
+        "Auctionator",        -- addon Auctionator (historique de prix), lu par AuctionFlip
+        "AuctionHouseFrame",
+        "C_AuctionHouse",
         "BackdropTemplateMixin",
         "BreakUpLargeNumbers",
         "C_AddOns",

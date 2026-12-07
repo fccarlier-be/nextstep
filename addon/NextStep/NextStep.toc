@@ -82,6 +82,8 @@ Modules\Items\Ammo.lua
 Modules\UI\Transports.lua
 Modules\Professions\Professions.lua
 Modules\UI\Gathering.lua
+Modules\Auction\Flip.lua
+Modules\Auction\FlipWindow.lua
 Core\Factions.lua
 Core\Options.lua
 Core\Slash.lua

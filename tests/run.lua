@@ -22,6 +22,7 @@ local SPECS = {
     "quest_items",
     "quest_announce", "route", "trip",
     "junk",
+    "auction_flip",
     "clock",
     "unit_text",
     "inventory",
