@@ -6,6 +6,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et le p
 
 ## [Non publié]
 
+### Ajouté
+- **Rachats à l'hôtel des ventes** (nouveau module, activé par défaut) : à l'hôtel des ventes, une fenêtre repère les objets habituellement chers dont le prix vient d'être cassé par quelques vendeurs, d'après l'historique de prix d'Auctionator, puis vérifie leurs annonces en direct. Pour chacun : vendeurs et lots, coût du rachat de tout ce qui est sous le prix cible, prix de revente conseillé, bénéfice après la commission de 5 % et le dépôt, indice de liquidité. L'argent sur vous (moins une réserve réglable) décide d'un rachat total ou partiel et du classement. Un clic ouvre l'objet dans l'hôtel des ventes : c'est vous qui achetez, l'addon n'achète jamais. Il faut Auctionator et relancer le jeu (nouveaux fichiers, `/reload` ne suffit pas).
+
 ## [0.7.2] - 2026-12-05
 
 ### Corrigé
