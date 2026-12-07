@@ -322,6 +322,26 @@ describe("Rachats à l'hôtel des ventes : à l'hôtel des ventes", function()
         expect_eq(flip.Short(7), "7 c")
     end)
 
+    it("attend tant que le jeu affiche les annonces d'un objet, pour ne pas vider sa liste", function()
+        local w = world()
+        local timers = {}
+        local game, flip = boot(w)
+        _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+        local shown = true
+        AuctionHouseFrame.ItemBuyFrame = { IsShown = function() return shown end }
+        game:fire("AUCTION_HOUSE_SHOW")
+        flip:Start()
+        expect_eq(w.queries, {}, "aucune recherche pendant que le jeu montre un objet")
+        expect(flip.window.status.text:find("Paused", 1, true), flip.window.status.text)
+        timers[#timers]()
+        expect_eq(w.queries, {}, "toujours en pause")
+        shown = false
+        timers[#timers]()
+        expect_eq(w.queries, { 222 }, "reprise au retour à la liste")
+        expect(flip.window.status.text:find("Checking 1 of 2", 1, true), flip.window.status.text)
+        expect_eq(#game.errors, 0)
+    end)
+
     it("explique l'absence d'historique d'Auctionator", function()
         local game, flip = boot({ listings = {} })
         game:fire("AUCTION_HOUSE_SHOW")

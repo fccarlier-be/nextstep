@@ -489,11 +489,48 @@ function Flip:Next()
     self:Send()
 end
 
+-- Vrai si l'hôtel des ventes du jeu affiche les annonces d'un objet (achat ou vente).
+-- Le jeu ne garde que les résultats de la dernière recherche : chercher un autre objet
+-- viderait sa liste sous la souris (« attempt to index local 'rowData' (a nil
+-- value) » au survol, Blizzard_AuctionHouseUtil.lua:53). L'analyse attend alors.
+function Flip.GameShowsItem()
+    local frame = AuctionHouseFrame
+    if type(frame) ~= "table" then
+        return false
+    end
+    for _, key in ipairs({ "ItemBuyFrame", "CommoditiesBuyFrame", "ItemSellFrame", "CommoditiesSellFrame" }) do
+        local view = frame[key]
+        if type(view) == "table" and view.IsShown and view:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+Flip.PAUSE_CHECK = 1  -- secondes entre deux regards quand l'analyse attend
+
 function Flip:Send()
     local scan, AH = self.scan, C_AuctionHouse
     local candidate = scan and scan.current
     if not candidate or candidate.sent then
         return
+    end
+    if self.GameShowsItem() then
+        if not scan.paused then
+            scan.paused = true
+            self:Refresh()
+        end
+        local id = scan.id
+        after(self.PAUSE_CHECK, function()
+            if self.scan and self.scan.id == id then
+                self:Send()
+            end
+        end)
+        return
+    end
+    if scan.paused then
+        scan.paused = false
+        self:Refresh()
     end
     if AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
         return  -- AUCTION_HOUSE_THROTTLED_SYSTEM_READY relancera
