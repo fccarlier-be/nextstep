@@ -307,10 +307,10 @@ describe("Rachats à l'hôtel des ventes : à l'hôtel des ventes", function()
             l.owners = {}
         end
         local r = flip.Analyze(listings, STATS, { money = 1e6 })
-        local entry = { itemID = 111, stats = STATS, result = r }
-        expect(flip.Sellers(entry):find("3 listings", 1, true), flip.Sellers(entry))
+        local opportunity = { itemID = 111, stats = STATS, result = r }
+        expect(flip.Sellers(opportunity):find("3 listings", 1, true), flip.Sellers(opportunity))
         local found = false
-        for _, line in ipairs(flip.Details(entry)) do
+        for _, line in ipairs(flip.Details(opportunity)) do
             if line[1] == "10 u." then
                 found = true
             end
