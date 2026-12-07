@@ -50,7 +50,7 @@ Flip.MIN_DEPOSIT = 100    -- dépôt minimum par annonce (1 pa)
 Flip.MIN_DAYS = 5         -- jours d'historique au moins pour avoir un prix habituel
 Flip.WINDOW = 14          -- jours d'historique pris en compte
 Flip.FRESH_DAYS = 2       -- dernier prix vu il y a au plus tant de jours
-Flip.MAX_SEARCH = 20      -- candidats vérifiés en direct par analyse
+Flip.MAX_SEARCH = 40      -- candidats vérifiés en direct par analyse
 Flip.MASS_SELLERS = 3     -- « quelques vendeurs » : au plus tant
 Flip.SEARCH_TIMEOUT = 5   -- secondes d'attente d'une réponse de l'hôtel des ventes
 Flip.DAY_ZERO = 1577836800 -- jour 0 d'Auctionator si sa constante manque (1-1-2020)
@@ -453,7 +453,8 @@ function Flip:Start()
     for index = 1, math.min(#candidates, self.MAX_SEARCH) do
         queue[index] = candidates[index]
     end
-    self.scan = { queue = queue, index = 0, total = #queue, found = {}, id = (self.scan and self.scan.id or 0) + 1 }
+    self.scan = { queue = queue, index = 0, total = #queue, found = {}, log = {},
+        id = (self.scan and self.scan.id or 0) + 1 }
     self.results = {}
     self:Next()
     return true
@@ -478,6 +479,7 @@ function Flip:Next()
     local candidate = scan.queue[scan.index]
     if not candidate then
         self.results = Flip.Rank(scan.found)
+        self.log = scan.log
         self.scan = nil
         self:Refresh()
         return
@@ -503,7 +505,9 @@ function Flip:Send()
     after(self.SEARCH_TIMEOUT, function()
         local current = self.scan
         if current and current.id == id and current.index == index then
-            self:Next()  -- pas de réponse : on passe au suivant
+            -- pas de réponse : on passe au suivant
+            current.log[#current.log + 1] = { itemID = candidate.itemID, stats = candidate.stats, outcome = "timeout" }
+            self:Next()
         end
     end)
 end
@@ -532,6 +536,15 @@ function Flip:OnResults(itemID, commodity)
             return self.Deposit(itemID, n, commodity)
         end,
     })
+    -- Bilan de l'objet, pour l'état de la fenêtre et /ns hv : trouvé, rien sous le prix
+    -- cible ou aucune annonce ; et la moins chère des annonces.
+    local lowest
+    for _, l in ipairs(listings) do
+        lowest = math.min(lowest or l.unit, l.unit)
+    end
+    local outcome = result and "found" or (#listings > 0 and "nothing" or "empty")
+    scan.log[#scan.log + 1] = { itemID = itemID, stats = candidate.stats, outcome = outcome,
+        listings = #listings, lowest = lowest }
     if result then
         result.commodity = commodity
         scan.found[#scan.found + 1] = { itemID = itemID, stats = candidate.stats, result = result }
@@ -563,6 +576,12 @@ end
 ---------------------------------------------------------------------------
 -- Cycle de vie
 ---------------------------------------------------------------------------
+
+function Flip:OnInitialize()
+    ns.Slash:Add("hv", function()
+        self:PrintLog()
+    end, L["Auction house flips: details of the last analysis"])
+end
 
 function Flip:OnEnable()
     self:RegisterEvent("AUCTION_HOUSE_SHOW", function()

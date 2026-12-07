@@ -12,8 +12,9 @@ local L = ns.L
 
 local Flip = ns.Modules:Get("AuctionFlip")
 
-local WIDTH, HEIGHT = 380, 540
-local ROWS, ROW_HEIGHT = 10, 40
+local WIDTH, HEIGHT = 440, 660
+local ROWS, ROW_HEIGHT = 10, 52
+local PROFIT_WIDTH = 110
 
 local function money(copper)
     local Guide = ns.Modules:Get("Guide")
@@ -24,6 +25,26 @@ local function money(copper)
     return Guide and Guide.FormatMoney and Guide.FormatMoney(copper) or tostring(copper)
 end
 Flip.Money = money
+
+-- Somme courte, en texte, pour les lignes de la liste : « 12 po 89 pa », « 85 pa 3 pc ».
+local function short(copper)
+    copper = math.floor(copper or 0)
+    if copper < 0 then
+        return "-" .. short(-copper)
+    end
+    local gold, silver, rest = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local big, small, bigKey, smallKey = silver, rest, "%d s", "%d c"
+    if gold > 0 then
+        big, small, bigKey, smallKey = gold, silver, "%d g", "%d s"
+    elseif silver == 0 then
+        return L["%d c"]:format(rest)
+    end
+    if small > 0 then
+        return L[bigKey]:format(big) .. " " .. L[smallKey]:format(small)
+    end
+    return L[bigKey]:format(big)
+end
+Flip.Short = short
 
 local LEVELS = { good = L["good"], fair = L["fair"], poor = L["poor"] }
 
@@ -41,11 +62,18 @@ end
 -- Textes
 ---------------------------------------------------------------------------
 
--- Ligne de résumé d'une occasion.
+-- Lignes de résumé d'une occasion dans la liste : quantités et prix, puis vendeurs
+-- (ou annonces, quand l'hôtel des ventes ne nomme pas les vendeurs) et liquidité.
 function Flip.Summary(entry)
     local r = entry.result
-    return L["%d u. under %s · cost %s · resale %s"]:format(r.units, money(r.target), money(r.cost),
-        money(r.resale))
+    return L["%d u. under %s · cost %s · resale %s"]:format(r.units, short(r.target), short(r.cost),
+        short(r.resale))
+end
+
+function Flip.Sellers(entry)
+    local r = entry.result
+    local who = r.known and L["%d sellers"]:format(#r.sellers) or L["%d listings"]:format(#r.lots)
+    return ("%s · %s"):format(who, L["liquidity %s"]:format(LEVELS[r.level] or r.level))
 end
 
 -- État de l'achat avec l'argent du joueur.
@@ -88,7 +116,16 @@ function Flip.Details(entry)
             lines[#lines + 1] = { seller.name, L["%d u. for %s"]:format(seller.qty, money(seller.cost)) }
         end
     else
-        lines[#lines + 1] = { L["Sellers unknown: the auction house did not name them."] }
+        -- Sans vendeurs, les annonces : de gros lots au même prix trahissent un vendeur de masse.
+        lines[#lines + 1] = { L["Listings under the target (%d), sellers not given by the auction house:"]:format(
+            #r.lots) }
+        for index, lot in ipairs(r.lots) do
+            if index > 8 then
+                lines[#lines + 1] = { L["... and %d more"]:format(#r.lots - 8) }
+                break
+            end
+            lines[#lines + 1] = { L["%d u."]:format(lot.qty), money(lot.unit) }
+        end
     end
     lines[#lines + 1] = { " " }
     lines[#lines + 1] = { Flip.BuyText(r) }
@@ -109,10 +146,50 @@ function Flip:StatusText()
     if not self.results then
         return L["Click Analyze to check the items whose price just broke."]
     end
+    local text
     if #self.results == 0 then
-        return L["No item to buy out right now."]
+        text = L["No item to buy out right now."]
+    else
+        text = L["%d opportunities, best first."]:format(#self.results)
     end
-    return L["%d opportunities, best first."]:format(#self.results)
+    local counts = self:LogCounts()
+    if counts.total > 0 then
+        text = text .. " " .. L["%d items checked: %d with nothing under the target, %d without listings, "
+            .. "%d without answer (/ns hv)."]:format(counts.total, counts.nothing, counts.empty, counts.timeout)
+    end
+    return text
+end
+
+-- Bilan de la dernière analyse : nombre d'objets par résultat.
+function Flip:LogCounts()
+    local counts = { total = 0, found = 0, nothing = 0, empty = 0, timeout = 0 }
+    for _, line in ipairs(self.log or {}) do
+        counts.total = counts.total + 1
+        counts[line.outcome] = (counts[line.outcome] or 0) + 1
+    end
+    return counts
+end
+
+local OUTCOMES = {
+    found = L["opportunity"],
+    nothing = L["nothing under the target"],
+    empty = L["no listing"],
+    timeout = L["no answer"],
+}
+
+-- /ns hv : chaque objet vérifié, son prix habituel, le dernier prix d'Auctionator, la
+-- moins chère des annonces trouvées et le résultat.
+function Flip:PrintLog()
+    if not self.log or #self.log == 0 then
+        ns:Print(L["No analysis yet: click Analyze at the auction house."])
+        return
+    end
+    ns:Print(L["Last analysis (%d items):"]:format(#self.log))
+    for _, line in ipairs(self.log) do
+        local s = line.stats
+        ns:Print(L["%s: usual %s, Auctionator %s, now %s - %s"]:format(itemName(line.itemID), short(s.reference),
+            short(s.current), line.lowest and short(line.lowest) or "-", OUTCOMES[line.outcome] or line.outcome))
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -169,16 +246,26 @@ local function newRow(self, parent, index)
     row:SetSize(WIDTH - 24, ROW_HEIGHT - 2)
     row:SetPoint("TOPLEFT", 12, -(index - 1) * ROW_HEIGHT)
     row.bg = Style.Fill(row, C.card)
-    row.icon = Style.Icon(row, 32)
+    row.icon = Style.Icon(row, 36)
     row.icon:SetPoint("LEFT", 4, 0)
+    -- Trois lignes d'une hauteur fixe, sans retour à la ligne : nom et bénéfice, prix,
+    -- vendeurs et liquidité.
+    local textWidth = WIDTH - 24 - 46
     row.name = Style.Text(row, "GameFontNormal", C.gold)
-    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, 0)
-    row.name:SetWidth(200)
+    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, 4)
+    row.name:SetWidth(textWidth - PROFIT_WIDTH)
     row.profit = Style.Text(row, "GameFontHighlight", C.green, "RIGHT")
-    row.profit:SetPoint("TOPRIGHT", -6, -2)
-    row.line = Style.Text(row, "GameFontHighlightSmall", C.muted)
-    row.line:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 6, 0)
-    row.line:SetWidth(WIDTH - 90)
+    row.profit:SetPoint("TOPRIGHT", -6, -4)
+    row.profit:SetWidth(PROFIT_WIDTH)
+    row.line = Style.Text(row, "GameFontHighlightSmall", C.text)
+    row.line:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
+    row.line:SetWidth(textWidth)
+    row.more = Style.Text(row, "GameFontHighlightSmall", C.muted)
+    row.more:SetPoint("TOPLEFT", row.line, "BOTTOMLEFT", 0, -2)
+    row.more:SetWidth(textWidth)
+    for _, text in ipairs({ row.name, row.profit, row.line, row.more }) do
+        text:SetWordWrap(false)
+    end
     row:SetScript("OnEnter", function(button)
         button.bg:SetVertexColor(C.cardHover[1], C.cardHover[2], C.cardHover[3], C.cardHover[4])
         showTooltip(button)
@@ -216,12 +303,13 @@ function Flip:CreateWindow()
     frame.analyze = analyze
 
     local status = Style.Text(frame, "GameFontHighlightSmall", C.muted)
-    status:SetPoint("LEFT", analyze, "RIGHT", 10, 0)
-    status:SetWidth(WIDTH - 160)
+    status:SetPoint("TOPLEFT", analyze, "BOTTOMLEFT", 0, -6)
+    status:SetSize(WIDTH - 28, 26)
+    status:SetJustifyV("TOP")
     frame.status = status
 
     local list = CreateFrame("Frame", nil, frame)
-    list:SetPoint("TOPLEFT", analyze, "BOTTOMLEFT", -12, -12)
+    list:SetPoint("TOPLEFT", status, "BOTTOMLEFT", -12, -6)
     list:SetSize(WIDTH, ROWS * ROW_HEIGHT)
     frame.rows = {}
     for index = 1, ROWS do
@@ -278,12 +366,11 @@ function Flip:Refresh()
             local r = entry.result
             row.icon:SetTexture(icon)
             row.name:SetText(name)
-            row.profit:SetText(money(r.buyUnits > 0 and r.buyProfit or r.profit))
+            row.profit:SetText(short(r.buyUnits > 0 and r.buyProfit or r.profit))
             local color = r.buyUnits > 0 and ns.Style.COLORS.green or ns.Style.COLORS.orange
             row.profit:SetTextColor(color[1], color[2], color[3])
-            local sellers = r.known and L["%d sellers"]:format(#r.sellers) or L["sellers unknown"]
-            row.line:SetText(("%s · %s · %s"):format(Flip.Summary(entry), sellers,
-                L["liquidity %s"]:format(LEVELS[r.level] or r.level)))
+            row.line:SetText(Flip.Summary(entry))
+            row.more:SetText(Flip.Sellers(entry))
             row:Show()
         else
             row:Hide()

@@ -272,6 +272,56 @@ describe("Rachats à l'hôtel des ventes : à l'hôtel des ventes", function()
         expect(not flip:Busy(), "fermer l'hôtel des ventes arrête l'analyse")
     end)
 
+    it("fait le bilan de chaque objet vérifié, aussi par /ns hv", function()
+        local w = world()
+        w.db["333"] = entry(50000, 10000)       -- le plus prometteur : pas de réponse
+        w.db["444"] = entry(10000, 3000)        -- aucune annonce
+        w.listings[444] = {}
+        local timers = {}
+        local game, flip = boot(w)
+        _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+        game:fire("AUCTION_HOUSE_SHOW")
+        SlashCmdList.NEXTSTEP("hv")
+        expect(game:chatText():find("No analysis yet", 1, true), game:chatText())
+        flip:Start()
+        expect_eq(w.queries, { 333 })
+        timers[1]()
+        game:fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 222 })
+        game:fire("COMMODITY_SEARCH_RESULTS_UPDATED", w.queries[3])
+        game:fire("COMMODITY_SEARCH_RESULTS_UPDATED", w.queries[4])
+        expect(not flip:Busy(), "analyse finie")
+        local counts = flip:LogCounts()
+        expect_eq(counts, { total = 4, found = 2, nothing = 0, empty = 1, timeout = 1 })
+        expect(flip.window.status.text:find("4 items checked", 1, true), flip.window.status.text)
+        SlashCmdList.NEXTSTEP("hv")
+        local text = game:chatText()
+        expect(text:find("Last analysis (4 items)", 1, true), text)
+        expect(text:find("no answer", 1, true) and text:find("no listing", 1, true), text)
+        expect_eq(#game.errors, 0)
+    end)
+
+    it("montre les annonces quand l'hôtel des ventes ne nomme pas les vendeurs", function()
+        local _, flip = boot({})
+        local listings = dump()
+        for _, l in ipairs(listings) do
+            l.owners = {}
+        end
+        local r = flip.Analyze(listings, STATS, { money = 1e6 })
+        local opportunity = { itemID = 111, stats = STATS, result = r }
+        expect(flip.Sellers(opportunity):find("3 listings", 1, true), flip.Sellers(opportunity))
+        local found = false
+        for _, line in ipairs(flip.Details(opportunity)) do
+            if line[1] == "10 u." then
+                found = true
+            end
+        end
+        expect(found, "lot de 10 dans l'infobulle")
+        expect_eq(flip.Short(128985), "12 g 89 s")
+        expect_eq(flip.Short(120000), "12 g")
+        expect_eq(flip.Short(8503), "85 s 3 c")
+        expect_eq(flip.Short(7), "7 c")
+    end)
+
     it("explique l'absence d'historique d'Auctionator", function()
         local game, flip = boot({ listings = {} })
         game:fire("AUCTION_HOUSE_SHOW")
